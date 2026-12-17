@@ -2,6 +2,7 @@ import app from 'flarum/forum/app';
 import routeLabel from '../utils/routeLabel';
 import Component, { type ComponentAttrs } from 'flarum/common/Component';
 import Select from 'flarum/common/components/Select';
+import ContextName from './ContextName';
 import type Stream from 'flarum/common/utils/Stream';
 import type HidingSpotDefinition from '../../common/models/HidingSpotDefinition';
 
@@ -78,6 +79,7 @@ export default class LocationFields extends Component<LocationFieldsAttrs> {
             oninput={(e: InputEvent) => fields.contextId((e.target as HTMLInputElement).value)}
             placeholder={app.translator.trans('fof-scavenger-hunt.forum.dashboard.locations.any_item', {}, true)}
           />
+          <ContextName contextType={spot.contextType()!} contextId={fields.contextId()} />
         </div>
       ),
     ];

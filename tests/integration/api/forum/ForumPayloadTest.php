@@ -71,7 +71,7 @@ class ForumPayloadTest extends TestCase
             ['id' => 2, 'slug' => 'members-only', 'title' => 'Members only', 'partCount' => 1, 'foundCount' => 0, 'canClaim' => true],
         ], $attributes['scavengerHunts']);
         $this->assertFalse($attributes['scavengerHuntCanManage']);
-        $this->assertTrue($attributes['fof-scavenger-hunt.showHeaderIndicator']);
+        $this->assertTrue($attributes['scavengerHuntShowHeaderIndicator']);
     }
 
     #[Test]

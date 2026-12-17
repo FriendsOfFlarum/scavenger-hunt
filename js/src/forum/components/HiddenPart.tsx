@@ -61,6 +61,8 @@ export default class HiddenPart extends Component<HiddenPartAttrs> {
     const token = encounter.token();
 
     if (!app.session.user) {
+      // Say why the log-in window opened: the tooltip that explains it is never seen on touch screens.
+      toast(app.translator.trans('fof-scavenger-hunt.forum.part.sign_up_prompt', { part: (encounter.part() || null)?.name() ?? '' }), 6000);
       app.modal.show(() => import('flarum/forum/components/LogInModal'));
 
       return;

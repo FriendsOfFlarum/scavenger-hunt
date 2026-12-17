@@ -160,4 +160,16 @@ class RewardsTest extends TestCase
         $this->assertNotNull($notification);
         $this->assertSame(1, (int) $notification->subject_id);
     }
+
+    #[Test]
+    public function an_admin_can_remove_the_reward_group(): void
+    {
+        $this->configureRewards();
+
+        $response = $this->updateHunt(1, ['relationships' => ['rewardGroup' => ['data' => null]]]);
+
+        $this->assertEquals(200, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertNull($this->database()->table('fof_scavenger_hunts')->find(1)->reward_group_id);
+        $this->assertNull($this->hunt(1)['relationships']['rewardGroup']['data']);
+    }
 }

@@ -3,6 +3,7 @@ import Page from 'flarum/common/components/Page';
 import PageStructure from 'flarum/forum/components/PageStructure';
 import Button from 'flarum/common/components/Button';
 import Link from 'flarum/common/components/Link';
+import Icon from 'flarum/common/components/Icon';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import SelectDropdown from 'flarum/common/components/SelectDropdown';
 import listItems from 'flarum/common/helpers/listItems';
@@ -32,6 +33,7 @@ export default class HuntDashboardPage extends Page {
   protected routes: PageRoute[] = [];
   protected tab: Tab = 'details';
   protected addingPart = false;
+  protected failed = false;
   /** Bumped per Part when its Locations are replaced elsewhere, so its editor starts again from the saved ones. */
   protected revisions: Record<string, number> = {};
 
@@ -51,20 +53,25 @@ export default class HuntDashboardPage extends Page {
     Promise.all([
       app.store.find<Hunt>('scavenger-hunts', id, { include: 'parts,parts.locations,rewardGroup' }),
       app.store.find<HidingSpotDefinition[]>('scavenger-hunt-spots'),
-    ]).then(([hunt, spots]) => {
-      this.hunt = hunt;
-      this.parts = ((hunt.parts() || []).filter(Boolean) as Part[]).sort((a, b) => a.sort() - b.sort());
-      this.spots = spots;
-      this.routes = ((spots.payload as { meta?: { routes?: PageRoute[] } }).meta?.routes ?? []) as PageRoute[];
+    ])
+      .then(([hunt, spots]) => {
+        this.hunt = hunt;
+        this.parts = ((hunt.parts() || []).filter(Boolean) as Part[]).sort((a, b) => a.sort() - b.sort());
+        this.spots = spots;
+        this.routes = ((spots.payload as { meta?: { routes?: PageRoute[] } }).meta?.routes ?? []) as PageRoute[];
 
-      app.setTitle(hunt.title());
-      m.redraw();
+        app.setTitle(hunt.title());
+        m.redraw();
 
-      if (hideParts) {
-        this.replaceUrl({});
-        this.hideParts();
-      }
-    });
+        if (hideParts) {
+          this.replaceUrl({});
+          this.hideParts();
+        }
+      })
+      .catch(() => {
+        this.failed = true;
+        m.redraw();
+      });
   }
 
   view() {
@@ -80,6 +87,7 @@ export default class HuntDashboardPage extends Page {
       <header className="Hero ScavengerDashboard-hero">
         <div className="container">
           <Link className="ScavengerDashboard-back" href={app.route('fof-scavenger-hunt.dashboard')}>
+            <Icon name="fas fa-arrow-left" className="ScavengerDashboard-backIcon" />
             {app.translator.trans('fof-scavenger-hunt.forum.dashboard.back')}
           </Link>
           <h1 className="Hero-title">
@@ -140,6 +148,10 @@ export default class HuntDashboardPage extends Page {
   protected content(): Mithril.Children {
     if (!canManageHunts()) {
       return <p className="ScavengerDashboard-denied">{app.translator.trans('fof-scavenger-hunt.forum.dashboard.denied')}</p>;
+    }
+
+    if (this.failed) {
+      return <p className="ScavengerHunt-loadFailed">{app.translator.trans('fof-scavenger-hunt.forum.load_failed')}</p>;
     }
 
     if (!this.hunt) {

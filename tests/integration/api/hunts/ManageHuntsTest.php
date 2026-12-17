@@ -172,4 +172,28 @@ class ManageHuntsTest extends TestCase
             $this->assertSame(0, $this->database()->table('fof_scavenger_parts')->count());
         }
     }
+
+    #[Test]
+    public function a_slug_cannot_be_emptied_or_end_in_a_newline(): void
+    {
+        foreach (['', "snowman\n"] as $slug) {
+            $response = $this->send($this->request('PATCH', '/api/scavenger-hunts/1', [
+                'authenticatedAs' => 3,
+                'json' => ['data' => ['type' => 'scavenger-hunts', 'id' => '1', 'attributes' => ['slug' => $slug]]],
+            ]));
+
+            $this->assertEquals(422, $response->getStatusCode(), json_encode($slug).': '.$response->getBody());
+        }
+
+        $this->assertSame('snowman', $this->database()->table('fof_scavenger_hunts')->find(1)->slug);
+    }
+
+    #[Test]
+    public function a_blank_slug_on_create_is_still_generated_from_the_title(): void
+    {
+        $response = $this->create(3, ['title' => 'Spring fling', 'slug' => '']);
+
+        $this->assertEquals(201, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertSame('spring-fling', $this->body($response)['data']['attributes']['slug']);
+    }
 }

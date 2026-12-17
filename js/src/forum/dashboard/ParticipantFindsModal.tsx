@@ -14,6 +14,7 @@ export interface ParticipantFindsModalAttrs extends IInternalModalAttrs {
 
 export default class ParticipantFindsModal extends Modal<ParticipantFindsModalAttrs> {
   protected finds: Find[] | null = null;
+  protected failed = false;
 
   oninit(vnode: Mithril.Vnode<ParticipantFindsModalAttrs, this>) {
     super.oninit(vnode);
@@ -26,8 +27,11 @@ export default class ParticipantFindsModal extends Modal<ParticipantFindsModalAt
       })
       .then((finds) => {
         this.finds = finds;
-        m.redraw();
-      });
+      })
+      .catch(() => {
+        this.failed = true;
+      })
+      .finally(() => m.redraw());
   }
 
   className() {
@@ -39,6 +43,14 @@ export default class ParticipantFindsModal extends Modal<ParticipantFindsModalAt
   }
 
   content() {
+    if (this.failed) {
+      return (
+        <div className="Modal-body">
+          <p className="ScavengerHunt-loadFailed">{app.translator.trans('fof-scavenger-hunt.forum.load_failed')}</p>
+        </div>
+      );
+    }
+
     if (!this.finds) {
       return (
         <div className="Modal-body">

@@ -12,6 +12,8 @@ import huntUrl from '../utils/huntUrl';
 
 export interface CollectionViewAttrs extends ComponentAttrs {
   hunt: Hunt;
+  /** Whether to name the Hunt above the picture; pages that already show its title leave it out. */
+  showTitle?: boolean;
 }
 
 /**
@@ -28,16 +30,25 @@ export default class CollectionView extends Component<CollectionViewAttrs> {
     const parts = this.parts();
     const found = parts.filter((part) => part.isFound()).length;
 
-    items.add(
-      'header',
-      <h3 className="CollectionView-title">
-        {huntUrl(hunt.slug()) ? <Link href={huntUrl(hunt.slug())!}>{hunt.title()}</Link> : hunt.title()}
-        <span className="CollectionView-progress">
-          {app.translator.trans('fof-scavenger-hunt.forum.collection.progress', { found, total: parts.length })}
-        </span>
-      </h3>,
-      100
-    );
+    // A guest has nothing to count yet: the parts list below already says how many there are.
+    const progress = app.session.user ? (
+      <span className="CollectionView-progress">
+        {app.translator.trans('fof-scavenger-hunt.forum.collection.progress', { found, total: parts.length })}
+      </span>
+    ) : null;
+
+    if (this.attrs.showTitle ?? true) {
+      items.add(
+        'header',
+        <h3 className="CollectionView-title">
+          {huntUrl(hunt.slug()) ? <Link href={huntUrl(hunt.slug())!}>{hunt.title()}</Link> : hunt.title()}
+          {progress}
+        </h3>,
+        100
+      );
+    } else if (progress) {
+      items.add('header', <p className="CollectionView-title CollectionView-title--progressOnly">{progress}</p>, 100);
+    }
 
     items.add('canvas', <CollectableCanvas hunt={hunt} parts={parts} />, 80);
 

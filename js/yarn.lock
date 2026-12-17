@@ -1060,10 +1060,10 @@
   resolved "https://registry.yarnpkg.com/@epic-web/invariant/-/invariant-1.0.0.tgz#1073e5dee6dd540410784990eb73e4acd25c9813"
   integrity sha512-lrTPqgvfFQtR/eY/qkIzp98OGdNJu0m5ji3q/nJI8v3SXkRKEnWiOxMmbvcSoAIzv/cGiuvRy57k4suKQSAdwA==
 
-"@flarum/jest-config@^2.1.1":
-  version "2.1.1"
-  resolved "https://registry.yarnpkg.com/@flarum/jest-config/-/jest-config-2.1.1.tgz#7a7a010d66c75230e990183e13fecd10db204835"
-  integrity sha512-55+ILQTmwa2FvFLlkfgm1J65A0uC4u5BQqgijketNFl6s/dFfpyLd2XxbxQICroUHQtRphp1KU4zPNqn/8fUEg==
+"@flarum/jest-config@^2.1.3":
+  version "2.1.3"
+  resolved "https://registry.yarnpkg.com/@flarum/jest-config/-/jest-config-2.1.3.tgz#08c00705eaf06fbab55be2f68df27c00b5a90a7a"
+  integrity sha512-XeKjA1wAJXyKFJnpB6qkApmxalXNm3uZkp3gTblWEZH0TbNwdCn2e0yjQW2tV1WIk6wF4/0GsS3z/FWa2BHIug==
   dependencies:
     "@types/jest" "^29.2.2"
     babel-jest "^29.3.1"
@@ -1091,7 +1091,7 @@
     throttle-debounce "^3.0.1"
     ts-jest "^29.0.3"
     web-haptics "^0.0.6"
-    xslt-polyfill "^1.0.21"
+    xslt-polyfill "^1.0.38"
 
 "@flarum/prettier-config@^1.0.0":
   version "1.0.0"
@@ -4949,10 +4949,10 @@ xmlchars@^2.2.0:
   resolved "https://registry.yarnpkg.com/xmlchars/-/xmlchars-2.2.0.tgz#060fe1bcb7f9c76fe2a17db86a9bc3ab894210cb"
   integrity sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==
 
-xslt-polyfill@^1.0.21:
-  version "1.0.31"
-  resolved "https://registry.yarnpkg.com/xslt-polyfill/-/xslt-polyfill-1.0.31.tgz#24bf859ddb0b60a8348844ee4c616a0c7cc78763"
-  integrity sha512-ojWdHilMmtl3oXqsmsy5AQcRORBpHAyf2ACt7uO0u4lzw5iMkVtI2golreHi5DDCTiBgxLTXODOUjUOy+OGiSg==
+xslt-polyfill@^1.0.38:
+  version "1.0.39"
+  resolved "https://registry.yarnpkg.com/xslt-polyfill/-/xslt-polyfill-1.0.39.tgz#31db60c09ff5818236e22bb6ac0a4e6c12970653"
+  integrity sha512-FUW2xpbZLeZkK+5QEMgedWSrveXmcmxrFCqEKGX3qPhoethiuq/y1Fuz4hwc1polWYC7efbAGhTbJvfGw1eIfA==
 
 y18n@^5.0.5:
   version "5.0.8"

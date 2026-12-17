@@ -133,9 +133,11 @@ class HuntResource extends AbstractDatabaseResource
                 ->maxLength(200),
             Schema\Str::make('slug')
                 ->writable()
+                // Laravel skips the other rules for an empty value. On create, an empty slug is generated from the title instead.
+                ->rule('filled', fn (Context $context) => ! $context->creating())
                 ->maxLength(100)
-                // At least one letter, so a slug can never be mistaken for an id by find().
-                ->regex('/^(?=[a-z0-9-]*[a-z])[a-z0-9]+(?:-[a-z0-9]+)*$/')
+                // At least one letter, so a slug can never be mistaken for an id by find(). D: `$` must not match before a trailing newline.
+                ->regex('/^(?=[a-z0-9-]*[a-z])[a-z0-9]+(?:-[a-z0-9]+)*$/D')
                 ->unique('fof_scavenger_hunts', 'slug', true),
             Schema\Str::make('description')
                 ->nullable()

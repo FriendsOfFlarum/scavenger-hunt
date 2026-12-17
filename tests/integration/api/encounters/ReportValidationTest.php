@@ -102,8 +102,15 @@ class ReportValidationTest extends TestCase
         $onOne = $this->body($this->lookup(2, 'discussion', [$this->postSpot(1)], ['id' => '1-snow-talk']))['data'];
         $this->assertSame(['1'], array_map(fn ($e) => $e['relationships']['part']['data']['id'], $onOne));
 
+        // Both match post 2, which can draw only one; the post-specific Part shows once the other is on the page.
         $onTwo = $this->body($this->lookup(2, 'discussion', [$this->postSpot(2)], ['id' => '2-other-talk']))['data'];
-        $this->assertSame(['1', '2'], array_map(fn ($e) => $e['relationships']['part']['data']['id'], $onTwo));
+        $this->assertSame(['1'], array_map(fn ($e) => $e['relationships']['part']['data']['id'], $onTwo));
+
+        $response = $this->send($this->request('POST', '/api/scavenger-hunt-encounters', [
+            'authenticatedAs' => 2,
+            'json' => ['data' => ['attributes' => ['route' => 'discussion', 'routeParams' => ['id' => '2-other-talk'], 'spots' => [$this->postSpot(2)], 'shownParts' => [1]]]],
+        ]));
+        $this->assertSame(['2'], array_map(fn ($e) => $e['relationships']['part']['data']['id'], $this->body($response)['data']));
     }
 
     #[Test]

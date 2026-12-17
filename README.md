@@ -17,7 +17,7 @@ A [Flarum](https://flarum.org) extension. Hide collectable parts around your for
 
 ### Fair play
 
-Part locations are decided on the server and never sent to the browser in bulk. A part can only be collected with a short-lived, single-use token issued to the member it appeared for. Every page item a browser reports is checked against what that member can see and against the page it was reported on. Lookups are rate-limited per minute and per day. Hunt managers can see every hiding place, so by default they only preview parts.
+Part locations are decided on the server and never sent to the browser in bulk. A part can only be collected with a short-lived, single-use token issued to the member it appeared for. Every page item a browser reports is checked against what that member can see. Items in hiding spots tied to their page (a post, the discussion header, a profile) are also checked against the page they were reported on. Items that can turn up on any page (a discussion list item, a user card, a tag tile) can't be, so each member, or each guest's address (an IPv6 /64), can report only 1,000 different items of each kind a day. Lookups are also rate-limited per minute and per day. These limits slow down a script that sweeps the forum for parts, but they can't stop it entirely. Guests who share an address (a school, an office, some mobile networks) share its limits too, and once those run out they stop seeing parts for the day. Behind a reverse proxy or CDN, have your web server pass on each visitor's own address (nginx's `real_ip` module, Apache's `mod_remoteip`): Flarum uses the address PHP receives, so otherwise every guest shares the proxy's. On a forum closed to guests, guests see no hunts or parts. Hunt managers can see every hiding place, so by default they only preview parts.
 
 ## Installation
 
@@ -51,7 +51,7 @@ Hunt managers (moderators and admins by default) open **Scavenger hunts** from t
 In the admin panel you can:
 - show or hide the header basket;
 - let hunt managers collect parts;
-- set the number of parts per page, the claim window, and the per-minute and per-day lookup limits;
+- set the number of parts per page, the claim window, and the per-minute and per-day lookup limits (per member, and per address for guests);
 - manage the **image library**: upload PNG, JPEG, GIF, WebP or SVG images up to 2 MB for hunt managers to use, rename them, and delete the ones no hunt or part uses. Uploaded SVGs are cleaned of scripts, event handlers and references to other sites.
 
 There are three permissions:

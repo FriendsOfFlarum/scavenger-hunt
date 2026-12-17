@@ -26,7 +26,11 @@ app.initializers.add('fof-scavenger-hunt', () => {
   lookUpWhenDrawerOpens();
 
   extend(HeaderSecondary.prototype, 'items', function (items: ItemList<Mithril.Children>) {
-    if (activeHunts().length && app.forum.attribute('fof-scavenger-hunt.showHeaderIndicator')) {
+    // Hunt managers only preview Parts by default: a count that can never move would just confuse them.
+    // Guests keep it, as an invitation to join in.
+    const collects = !app.session.user || activeHunts().some((hunt) => hunt.canClaim);
+
+    if (activeHunts().length && collects && app.forum.attribute('scavengerHuntShowHeaderIndicator')) {
       items.add('scavengerHuntIndicator', <HuntIndicator />, 15);
     }
 
@@ -75,6 +79,18 @@ app.initializers.add('fof-scavenger-hunt', () => {
     }
   });
 
+  // DiscussionListItem and posts skip redrawing unless their own data changed, which would hide
+  // a Part that arrives after they were drawn (and "hide it here" targets): tell them when it changes.
+  const drawState = () => `${encounters.version}:${placement.version}`;
+
+  extend('flarum/forum/components/DiscussionListItem', 'oninit', function (this: any) {
+    this.subtree?.check(drawState);
+  });
+
+  extend('flarum/forum/components/AbstractPost', 'oninit', function (this: any) {
+    this.subtree?.check(drawState);
+  });
+
   // Precise spots. String-path extends also cover modules a future core moves into a lazy chunk.
   extend('flarum/forum/components/DiscussionHero', 'items', function (this: any, items: ItemList<Mithril.Children>) {
     items.add('scavengerHuntSpot', <HidingSpot spot="discussion.hero" context={['discussion', Number(this.attrs.discussion.id())]} />, -100);
@@ -90,8 +106,16 @@ app.initializers.add('fof-scavenger-hunt', () => {
     items.add('scavengerHuntSpot', <HidingSpot spot="post.footer" context={['post', Number(this.attrs.post.id())]} />, -100);
   });
 
-  extend('flarum/forum/components/DiscussionListItem', 'contentItems', function (this: any, items: ItemList<Mithril.Children>) {
-    items.add('scavengerHuntSpot', <HidingSpot spot="discussionList.item" context={['discussion', Number(this.attrs.discussion.id())]} />, 60);
+  // On the avatar's corner, not in the row: the tags extension pins tag labels a fixed distance from the
+  // row's end, assuming the reply count is last, so anything added there pushes the count under them.
+  extend('flarum/forum/components/DiscussionListItem', 'authorItems', function (this: any, items: ItemList<Mithril.Children>) {
+    items.add(
+      'scavengerHuntSpot',
+      <span className="ScavengerListSpot">
+        <HidingSpot spot="discussionList.item" context={['discussion', Number(this.attrs.discussion.id())]} />
+      </span>,
+      -100
+    );
   });
 
   extend('flarum/forum/components/UserCard', 'infoItems', function (this: any, items: ItemList<Mithril.Children>) {
@@ -149,14 +173,17 @@ app.initializers.add('fof-scavenger-hunt', () => {
     });
   });
 
-  if (activeHunts().length) {
-    app.prefetch.add('fof-scavenger-hunt.collection', () => import('./components/CollectionModal'));
-  }
+  // The forum's data (and so app.forum) only exists once initializers have run.
+  app.beforeMount(() => {
+    if (activeHunts().length) {
+      app.prefetch.add('fof-scavenger-hunt.collection', () => import('./components/CollectionModal'));
+    }
 
-  // "Hide it here" survives reloads for the manager who left it on.
-  const saved = placement.saved();
+    // "Hide it here" survives reloads for the manager who left it on.
+    const saved = placement.saved();
 
-  if (saved && canManageHunts()) {
-    placement.start(saved);
-  }
+    if (saved && canManageHunts()) {
+      placement.start(saved);
+    }
+  });
 });

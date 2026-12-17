@@ -29,15 +29,31 @@ final class ReportedPage
     protected const MAX_PARAMS = 10;
 
     /**
+     * The most Parts a page can show, which caps the "parts per page" setting; more reported as
+     * already shown is not a real page.
+     */
+    public const MAX_SHOWN_PARTS = 20;
+
+    /**
      * @param array<string, string> $params
      * @param list<ReportedSpot> $spots
+     * @param list<int> $shownParts Parts earlier lookups for this page view already put on it
      */
     public function __construct(
         public readonly string $route,
         public readonly array $params,
         public readonly array $spots,
         public readonly ?User $actor = null,
+        public readonly array $shownParts = [],
     ) {
+    }
+
+    /**
+     * @param list<ReportedSpot> $spots
+     */
+    public function withSpots(array $spots): self
+    {
+        return new self($this->route, $this->params, $spots, $this->actor, $this->shownParts);
     }
 
     /**
@@ -104,7 +120,17 @@ final class ReportedPage
             $spots[] = new ReportedSpot($spot->key, $spot->context, $contextId);
         }
 
-        return new self($route, $params, $spots, $actor);
+        $shownParts = [];
+
+        foreach (is_array($attributes['shownParts'] ?? null) ? array_slice($attributes['shownParts'], 0, self::MAX_SHOWN_PARTS) : [] as $partId) {
+            $partId = filter_var($partId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+            if ($partId !== false) {
+                $shownParts[$partId] = $partId;
+            }
+        }
+
+        return new self($route, $params, $spots, $actor, array_values($shownParts));
     }
 
     /**

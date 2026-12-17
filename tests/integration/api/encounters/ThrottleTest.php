@@ -91,4 +91,15 @@ class ThrottleTest extends TestCase
         $this->assertEquals(422, $this->claim(2, str_repeat('a', 64))->getStatusCode());
         $this->assertEquals(429, $this->claim(2, str_repeat('a', 64))->getStatusCode());
     }
+
+    #[Test]
+    public function guests_have_a_daily_limit_per_address(): void
+    {
+        $this->setting(Setting::LOOKUP_RATE_LIMIT, 100);
+        $this->setting(Setting::DAILY_LOOKUP_LIMIT, 2);
+
+        $this->assertEquals(200, $this->lookup(null, 'index', [])->getStatusCode());
+        $this->assertEquals(200, $this->lookup(null, 'index', [])->getStatusCode());
+        $this->assertEquals(429, $this->lookup(null, 'index', [])->getStatusCode());
+    }
 }

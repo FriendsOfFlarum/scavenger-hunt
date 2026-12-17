@@ -20,8 +20,15 @@ export default class HuntIndicator extends Component {
           className="Button Button--flat HuntIndicator"
           icon="fas fa-basket-shopping"
           aria-label={label}
-          onclick={() => app.modal.show(() => import('./CollectionModal'))}
+          onclick={(e: MouseEvent) => {
+            // The window covers the button, so the pointer never "leaves" it and the tooltip would stay up.
+            $(e.currentTarget as HTMLElement).tooltip('hide');
+            app.modal.show(() => import('./CollectionModal'));
+          }}
         >
+          <span className="HuntIndicator-name" aria-hidden="true">
+            {app.translator.trans('fof-scavenger-hunt.forum.indicator.name')}
+          </span>
           <span className="HuntIndicator-count" aria-hidden="true">
             {found}/{total}
           </span>

@@ -25,10 +25,9 @@ export default class CompletionModal extends Modal<CompletionModalAttrs> {
     return 'CompletionModal Modal--small';
   }
 
+  // Short, so it fits beside the close button and isn't cut off on phones; the summary names the hunt.
   title() {
-    return this.hunt
-      ? app.translator.trans('fof-scavenger-hunt.forum.completion_modal.title', { hunt: this.hunt.title() })
-      : app.translator.trans('fof-scavenger-hunt.forum.completion_modal.loading_title');
+    return app.translator.trans('fof-scavenger-hunt.forum.completion_modal.title');
   }
 
   content() {

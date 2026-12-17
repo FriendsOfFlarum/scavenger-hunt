@@ -29,12 +29,28 @@ export class PlacementController {
     }
   };
 
+  /**
+   * Every Hunt, page by page: a Part of any of them can be hidden from here.
+   */
+  static async allHunts(): Promise<Hunt[]> {
+    const hunts: Hunt[] = [];
+
+    for (;;) {
+      const page = await app.store.find<Hunt[]>('scavenger-hunts', {
+        include: 'parts',
+        sort: '-createdAt',
+        page: { offset: hunts.length, limit: 50 },
+      });
+
+      hunts.push(...page);
+
+      if (!page.payload?.links?.next || !page.length) return hunts;
+    }
+  }
+
   async start(target: PlacementTarget): Promise<void> {
     if (!this.hunts.length) {
-      const [hunts, spots] = await Promise.all([
-        app.store.find<Hunt[]>('scavenger-hunts', { include: 'parts', sort: '-createdAt', page: { limit: 50 } }),
-        app.store.find<HidingSpotDefinition[]>('scavenger-hunt-spots'),
-      ]);
+      const [hunts, spots] = await Promise.all([PlacementController.allHunts(), app.store.find<HidingSpotDefinition[]>('scavenger-hunt-spots')]);
 
       const meta = (spots.payload as { meta?: { routes?: { name: string }[]; routeAliases?: Record<string, string> } }).meta ?? {};
 

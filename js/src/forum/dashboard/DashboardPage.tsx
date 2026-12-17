@@ -18,6 +18,9 @@ import HuntStatusPill from './HuntStatusPill';
  */
 export default class DashboardPage extends Page {
   protected hunts: Hunt[] | null = null;
+  protected more = false;
+  protected loading = false;
+  protected failed = false;
 
   oninit(vnode: Mithril.Vnode) {
     super.oninit(vnode);
@@ -25,11 +28,26 @@ export default class DashboardPage extends Page {
     app.setTitle(app.translator.trans('fof-scavenger-hunt.forum.dashboard.title', {}, true));
 
     if (canManageHunts()) {
-      app.store.find<Hunt[]>('scavenger-hunts', { sort: '-createdAt', page: { limit: 50 } }).then((hunts) => {
-        this.hunts = hunts;
+      this.load();
+    }
+  }
+
+  protected load(): void {
+    this.loading = true;
+
+    app.store
+      .find<Hunt[]>('scavenger-hunts', { sort: '-createdAt', page: { offset: this.hunts?.length ?? 0, limit: 50 } })
+      .then((hunts) => {
+        this.hunts = [...(this.hunts ?? []), ...hunts];
+        this.more = !!hunts.payload?.links?.next;
+      })
+      .catch(() => {
+        this.failed = !this.hunts;
+      })
+      .finally(() => {
+        this.loading = false;
         m.redraw();
       });
-    }
   }
 
   view() {
@@ -115,6 +133,10 @@ export default class DashboardPage extends Page {
       return <p className="ScavengerDashboard-denied">{app.translator.trans('fof-scavenger-hunt.forum.dashboard.denied')}</p>;
     }
 
+    if (this.failed) {
+      return <p className="ScavengerHunt-loadFailed">{app.translator.trans('fof-scavenger-hunt.forum.load_failed')}</p>;
+    }
+
     if (!this.hunts) {
       return <LoadingIndicator />;
     }
@@ -149,6 +171,13 @@ export default class DashboardPage extends Page {
                 ))}
               </tbody>
             </table>
+            {this.more && (
+              <div className="ScavengerDashboard-loadMore">
+                <Button className="Button" loading={this.loading} onclick={() => this.load()}>
+                  {app.translator.trans('fof-scavenger-hunt.forum.dashboard.load_more')}
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <p className="ScavengerDashboard-empty">{app.translator.trans('fof-scavenger-hunt.forum.dashboard.empty')}</p>

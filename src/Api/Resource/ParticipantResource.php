@@ -200,7 +200,9 @@ class ParticipantResource extends AbstractResource implements Listable, Countabl
 
         if ($query->search !== '') {
             $base->join('users', 'users.id', '=', 'fof_scavenger_finds.user_id')
-                ->where('users.username', 'like', addcslashes($query->search, '%_\\').'%');
+                // lower() on both sides and an explicit ESCAPE: case-insensitive, and `_` or `%` in
+                // the search matched literally, the same on MySQL, PostgreSQL and SQLite.
+                ->whereRaw('lower('.$wrap('users.username').') like ? escape \'!\'', [strtr(mb_strtolower($query->search), ['!' => '!!', '%' => '!%', '_' => '!_']).'%']);
         }
 
         return $base;

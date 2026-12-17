@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $part_id
  * @property int $user_id
- * @property int $location_id
+ * @property int|null $location_id
  * @property string $token_hash
  * @property Carbon $created_at
  * @property int $issued_at_ms
@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $claim_ms
  * @property-read Part $part
  * @property-read User $user
- * @property-read Location $location
+ * @property-read Location|null $location
  */
 class Encounter extends AbstractModel
 {

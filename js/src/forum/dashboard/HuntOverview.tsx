@@ -5,13 +5,10 @@ import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import type Mithril from 'mithril';
 import type Hunt from '../../common/models/Hunt';
 import type HuntStats from '../../common/models/HuntStats';
+import duration from '../utils/duration';
 
 export interface HuntOverviewAttrs extends ComponentAttrs {
   hunt: Hunt;
-}
-
-function seconds(ms: number | null): string {
-  return ms === null ? '—' : `${(ms / 1000).toFixed(1)} s`;
 }
 
 function rate(part: number, whole: number): string {
@@ -20,18 +17,26 @@ function rate(part: number, whole: number): string {
 
 export default class HuntOverview extends Component<HuntOverviewAttrs> {
   protected stats: HuntStats | null = null;
+  protected failed = false;
 
   oninit(vnode: Mithril.Vnode<HuntOverviewAttrs, this>) {
     super.oninit(vnode);
 
-    app.store.find<HuntStats>('scavenger-hunt-stats', this.attrs.hunt.id()!).then((stats) => {
-      this.stats = stats;
-      m.redraw();
-    });
+    app.store
+      .find<HuntStats>('scavenger-hunt-stats', this.attrs.hunt.id()!)
+      .then((stats) => {
+        this.stats = stats;
+      })
+      .catch(() => {
+        this.failed = true;
+      })
+      .finally(() => m.redraw());
   }
 
   view() {
     const stats = this.stats;
+
+    if (this.failed) return <p className="ScavengerHunt-loadFailed">{app.translator.trans('fof-scavenger-hunt.forum.load_failed')}</p>;
 
     if (!stats) return <LoadingIndicator />;
 
@@ -62,7 +67,7 @@ export default class HuntOverview extends Component<HuntOverviewAttrs> {
                 <th>{t('part')}</th>
                 <th>{t('shown')}</th>
                 <th>{t('found')}</th>
-                <th>{t('find_rate')}</th>
+                <th>{t('find_rate_column')}</th>
                 <th>{t('average_claim')}</th>
               </tr>
             </thead>
@@ -73,7 +78,7 @@ export default class HuntOverview extends Component<HuntOverviewAttrs> {
                   <td>{part.shown}</td>
                   <td>{part.found}</td>
                   <td>{rate(part.found, part.shown)}</td>
-                  <td>{seconds(part.averageClaimMs)}</td>
+                  <td>{duration(part.averageClaimMs)}</td>
                 </tr>
               ))}
             </tbody>
