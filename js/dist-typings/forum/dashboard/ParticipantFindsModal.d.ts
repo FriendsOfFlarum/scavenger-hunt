@@ -8,6 +8,7 @@ export interface ParticipantFindsModalAttrs extends IInternalModalAttrs {
 }
 export default class ParticipantFindsModal extends Modal<ParticipantFindsModalAttrs> {
     protected finds: Find[] | null;
+    protected failed: boolean;
     oninit(vnode: Mithril.Vnode<ParticipantFindsModalAttrs, this>): void;
     className(): string;
     title(): any[];

@@ -13,6 +13,7 @@ export default class HuntDashboardPage extends Page {
     protected routes: PageRoute[];
     protected tab: Tab;
     protected addingPart: boolean;
+    protected failed: boolean;
     /** Bumped per Part when its Locations are replaced elsewhere, so its editor starts again from the saved ones. */
     protected revisions: Record<string, number>;
     oninit(vnode: Mithril.Vnode): void;

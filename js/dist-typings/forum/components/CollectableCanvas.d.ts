@@ -9,7 +9,8 @@ export interface CollectableCanvasAttrs extends ComponentAttrs {
     complete?: boolean;
 }
 /**
- * The Collectable on its canvas: found Parts on their layers, silhouettes for the rest.
+ * The Collectable on its canvas: found Parts on their layers, silhouettes for the rest; once
+ * complete, the Hunt's completed picture if it has one.
  */
 export default class CollectableCanvas extends Component<CollectableCanvasAttrs> {
     view(): JSX.Element;

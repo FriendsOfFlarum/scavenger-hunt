@@ -15,6 +15,10 @@ export declare class PlacementController {
     partId: string | null;
     protected toolbar: HTMLElement | null;
     protected onKeydown: (e: KeyboardEvent) => void;
+    /**
+     * Every Hunt, page by page: a Part of any of them can be hidden from here.
+     */
+    static allHunts(): Promise<Hunt[]>;
     start(target: PlacementTarget): Promise<void>;
     stop(): void;
     select(huntId: string | null, partId: string | null): void;

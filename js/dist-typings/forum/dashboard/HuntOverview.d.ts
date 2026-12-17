@@ -7,6 +7,7 @@ export interface HuntOverviewAttrs extends ComponentAttrs {
 }
 export default class HuntOverview extends Component<HuntOverviewAttrs> {
     protected stats: HuntStats | null;
+    protected failed: boolean;
     oninit(vnode: Mithril.Vnode<HuntOverviewAttrs, this>): void;
     view(): JSX.Element;
 }

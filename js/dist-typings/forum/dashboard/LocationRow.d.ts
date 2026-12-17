@@ -11,6 +11,8 @@ export interface LocationRowAttrs extends ComponentAttrs {
     spots: HidingSpotDefinition[];
     routes: PageRoute[];
     ondeleted: (location: Location) => void;
+    /** A new Location's save() resolves to a different, stored model, which replaces the unsaved one. */
+    onsaved?: (unsaved: Location, saved: Location) => void;
 }
 export default class LocationRow extends Component<LocationRowAttrs> {
     protected saving: boolean;

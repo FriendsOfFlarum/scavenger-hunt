@@ -7,7 +7,11 @@ import type Hunt from '../../common/models/Hunt';
  */
 export default class DashboardPage extends Page {
     protected hunts: Hunt[] | null;
+    protected more: boolean;
+    protected loading: boolean;
+    protected failed: boolean;
     oninit(vnode: Mithril.Vnode): void;
+    protected load(): void;
     view(): JSX.Element;
     protected hero(): Mithril.Children;
     protected sidebar(): Mithril.Children;

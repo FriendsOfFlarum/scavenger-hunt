@@ -12,7 +12,11 @@ export declare const PLACEMENT_STORAGE_KEY = "fof-scavenger-hunt.placement";
  * installs a renderer here so every HidingSpot draws a target while it is on.
  */
 declare class Placement {
-    renderer: PlacementRenderer | null;
+    /** Goes up whenever the mode starts or stops; see EncounterState.version. */
+    version: number;
+    protected currentRenderer: PlacementRenderer | null;
+    get renderer(): PlacementRenderer | null;
+    set renderer(renderer: PlacementRenderer | null);
     get active(): boolean;
     start(target?: PlacementTarget): Promise<void>;
     stop(): Promise<void>;

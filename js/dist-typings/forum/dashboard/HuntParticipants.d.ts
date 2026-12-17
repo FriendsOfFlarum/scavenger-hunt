@@ -12,6 +12,8 @@ export default class HuntParticipants extends Component<HuntParticipantsAttrs> {
     protected search: string;
     protected sort: string;
     protected searchTimer: ReturnType<typeof setTimeout> | null;
+    /** Only the latest request's results are shown, so a slow answer to an older search can't replace a newer one. */
+    protected requestId: number;
     oninit(vnode: Mithril.Vnode<HuntParticipantsAttrs, this>): void;
     view(): JSX.Element;
     protected row(participant: Participant): Mithril.Children;
