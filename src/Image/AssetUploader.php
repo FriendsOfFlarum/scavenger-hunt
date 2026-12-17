@@ -13,6 +13,7 @@ namespace FoF\ScavengerHunt\Image;
 
 use Carbon\Carbon;
 use Flarum\Foundation\ValidationException;
+use Flarum\Image\ImageResolution;
 use Flarum\Locale\TranslatorInterface;
 use Flarum\User\User;
 use FoF\ScavengerHunt\Asset;
@@ -39,6 +40,9 @@ class AssetUploader
 
     // Bounds what decoding a raster image can allocate, as core's image validator does.
     protected const MAX_PIXELS = 24_000_000;
+
+    // The width and height columns are small integers, signed on PostgreSQL.
+    protected const MAX_SIDE = 32767;
 
     protected const RASTER_TYPES = [
         IMAGETYPE_PNG => ['png', 'image/png'],
@@ -125,36 +129,25 @@ class AssetUploader
             [$extension, $mimeType] = self::RASTER_TYPES[$info[2]];
             [$width, $height] = $info;
 
-            if ($width < 1 || $height < 1 || $width > 65535 || $height > 65535 || $width * $height > self::MAX_PIXELS) {
+            // Counted from the file's structure before decoding: a decoder may build every frame of an
+            // animation (Imagick does), however small the file or the frames it is asked for.
+            $resolution = ImageResolution::of($contents);
+
+            if ($resolution === null) {
                 throw $this->invalid('asset_type_invalid');
             }
 
-            // Every frame of an animation counts: some decoders (Imagick's) build them all.
-            if ($info[2] === IMAGETYPE_GIF) {
-                $frames = GifFrames::frames($contents);
-
-                if ($frames === null) {
-                    throw $this->invalid('asset_type_invalid');
-                }
-
-                // A frame may declare itself bigger than the canvas, and decoders size it from its own
-                // descriptor: such a file would slip past both caps, which assume the canvas size.
-                foreach ($frames as $frame) {
-                    if ($frame['left'] + $frame['width'] > $width || $frame['top'] + $frame['height'] > $height) {
-                        throw $this->invalid('asset_frame_outside_image');
-                    }
-                }
-
-                if ($width * $height * max(1, count($frames)) > self::MAX_PIXELS) {
-                    throw $this->invalid('asset_animation_too_large');
-                }
+            if ($resolution->pixels > self::MAX_PIXELS && $resolution->frames > 1) {
+                throw $this->invalid('asset_animation_too_large');
             }
 
-            // Intervention's decoders and its GIF library each throw their own RuntimeException
-            // subclasses, and which ones a read declares differs between PHP versions.
+            if ($resolution->pixels > self::MAX_PIXELS || $width > self::MAX_SIDE || $height > self::MAX_SIDE) {
+                throw $this->invalid('asset_resolution_too_large');
+            }
+
+            // Each driver's decoders throw their own RuntimeException subclasses.
             try {
-                // First frame only: the pixel cap bounds one frame, and decoding every frame of a
-                // long animation would cost memory in proportion to the frame count.
+                // First frame only: decoders that honour it (GD) then skip building the rest.
                 (new ImageManager($this->images->driver()::class, decodeAnimation: false))->read($contents, BinaryImageDecoder::class);
             } catch (RuntimeException) {
                 throw $this->invalid('asset_type_invalid');
