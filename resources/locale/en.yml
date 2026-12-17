@@ -302,7 +302,7 @@ fof-scavenger-hunt:
     asset_type_invalid: Upload a PNG, JPEG, GIF, WebP or SVG image.
     asset_too_large: Images can be up to 2 MB.
     asset_animation_too_large: This animation has too many frames for its size. Use fewer frames or make it smaller.
-    asset_frame_outside_image: A frame of this GIF is larger than the image itself. Save it again from an image editor.
+    asset_resolution_too_large: This image is too large. Images can be up to 24 megapixels, and 32767 pixels wide or tall.
   lib:
     artwork:
       guide_link: Artwork guide
