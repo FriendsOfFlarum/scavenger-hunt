@@ -5,6 +5,7 @@ import { jest } from '@jest/globals';
 import CollectionView from '../../src/forum/components/CollectionView';
 import Hunt from '../../src/common/models/Hunt';
 import Part from '../../src/common/models/Part';
+import User from 'flarum/common/models/User';
 
 beforeAll(() => {
   bootstrapForum();
@@ -35,5 +36,34 @@ describe('CollectionView', () => {
     expect(view).toContainRaw('Near the snow talk');
     expect(view).toContainRaw('fof-scavenger-hunt.forum.collection.random_part');
     expect(view.find('.CollectionView-part--found')).toHaveLength(1);
+  });
+});
+
+describe('CollectionView title and progress', () => {
+  function snowman(): Hunt {
+    const hunt = new Hunt({ type: 'scavenger-hunts', id: '2', attributes: { title: 'Snowman', slug: 'snowman', imageUrl: null } });
+    jest.spyOn(hunt, 'parts').mockReturnValue([part(1, { isFound: false })]);
+
+    return hunt;
+  }
+
+  afterEach(() => {
+    app.session.user = null;
+  });
+
+  it('leaves the title out when the page already shows it, keeping the progress for members', () => {
+    app.session.user = new User({ type: 'users', id: '5', attributes: { username: 'member' } });
+
+    const view = mq(CollectionView, { hunt: snowman(), showTitle: false });
+
+    expect(view).not.toHaveElement('h3.CollectionView-title');
+    expect(view).toHaveElement('.CollectionView-progress');
+  });
+
+  it('shows guests no progress count, since they have nothing to count', () => {
+    const view = mq(CollectionView, { hunt: snowman() });
+
+    expect(view).toHaveElement('h3.CollectionView-title');
+    expect(view).not.toHaveElement('.CollectionView-progress');
   });
 });

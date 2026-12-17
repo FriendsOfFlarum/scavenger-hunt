@@ -165,14 +165,65 @@ class LookupTest extends TestCase
     }
 
     #[Test]
-    public function looking_again_rotates_the_token_of_the_same_encounter(): void
+    public function looking_again_keeps_the_token_of_the_open_encounter_so_every_copy_stays_claimable(): void
     {
         $first = $this->body($this->lookup(2, 'index', [['spot' => 'page.corner']]))['data'][0]['attributes']['token'];
         $second = $this->body($this->lookup(2, 'index', [['spot' => 'page.corner']]))['data'][0]['attributes']['token'];
 
-        $this->assertNotSame($first, $second);
+        $this->assertSame($first, $second);
         $this->assertSame(1, $this->database()->table('fof_scavenger_encounters')->count());
-        $this->assertSame(hash('sha256', $second), $this->database()->table('fof_scavenger_encounters')->value('token_hash'));
+        $this->assertSame(hash('sha256', $first), $this->database()->table('fof_scavenger_encounters')->value('token_hash'));
+
+        $this->assertEquals(201, $this->claim(2, $first)->getStatusCode());
+    }
+
+    #[Test]
+    public function tokens_differ_between_encounters(): void
+    {
+        $member = $this->body($this->lookup(2, 'index', [['spot' => 'page.corner']]))['data'][0]['attributes']['token'];
+        $other = $this->body($this->lookup(4, 'index', [['spot' => 'page.corner']]))['data'][0]['attributes']['token'];
+
+        $this->assertNotSame($member, $other);
+        $this->assertEquals(422, $this->claim(4, $member)->getStatusCode());
+    }
+
+    #[Test]
+    public function parts_already_on_the_page_count_towards_its_limit_and_are_not_shown_again(): void
+    {
+        $this->setting(Setting::MAX_PARTS_PER_PAGE, 2);
+
+        $this->prepareDatabase([
+            'fof_scavenger_parts' => [$this->partRow(['id' => 4, 'hunt_id' => 1, 'name' => 'Second fixed', 'sort' => 5])],
+            'fof_scavenger_locations' => [$this->locationRow(['id' => 4, 'part_id' => 4, 'spot' => 'page.header'])],
+        ]);
+
+        $spots = [['spot' => 'page.corner'], ['spot' => 'page.header']];
+        $parts = fn (array $shown) => array_map(
+            fn ($e) => $e['relationships']['part']['data']['id'],
+            $this->body($this->send($this->request('POST', '/api/scavenger-hunt-encounters', [
+                'authenticatedAs' => 2,
+                'json' => ['data' => ['attributes' => ['route' => 'index', 'routeParams' => [], 'spots' => $spots, 'shownParts' => $shown]]],
+            ])))['data']
+        );
+
+        $this->assertSame(['1', '4'], $parts([]));
+        $this->assertSame(['4'], $parts([1]));
+        $this->assertSame([], $parts([1, 4]));
+    }
+
+    #[Test]
+    public function two_parts_never_share_one_spot(): void
+    {
+        $this->setting(Setting::MAX_PARTS_PER_PAGE, 2);
+
+        $this->prepareDatabase([
+            'fof_scavenger_parts' => [$this->partRow(['id' => 4, 'hunt_id' => 1, 'name' => 'Second fixed', 'sort' => 5])],
+            'fof_scavenger_locations' => [$this->locationRow(['id' => 4, 'part_id' => 4, 'spot' => 'page.corner'])],
+        ]);
+
+        $data = $this->body($this->lookup(2, 'index', [['spot' => 'page.corner']]))['data'];
+
+        $this->assertSame(['1'], array_map(fn ($e) => $e['relationships']['part']['data']['id'], $data));
     }
 
     #[Test]
@@ -202,10 +253,10 @@ class LookupTest extends TestCase
 
         $this->prepareDatabase([
             'fof_scavenger_parts' => [$this->partRow(['id' => 4, 'hunt_id' => 1, 'name' => 'Second fixed', 'sort' => 5])],
-            'fof_scavenger_locations' => [$this->locationRow(['id' => 4, 'part_id' => 4])],
+            'fof_scavenger_locations' => [$this->locationRow(['id' => 4, 'part_id' => 4, 'spot' => 'page.header'])],
         ]);
 
-        $two = $this->body($this->lookup(2, 'index', [['spot' => 'page.corner']]))['data'];
+        $two = $this->body($this->lookup(2, 'index', [['spot' => 'page.corner'], ['spot' => 'page.header']]))['data'];
         $this->assertSame(['1', '4'], array_map(fn ($e) => $e['relationships']['part']['data']['id'], $two));
     }
 
@@ -225,5 +276,35 @@ class LookupTest extends TestCase
             fn (array $query) => str_contains($query['query'], 'fof_scavenger')
         );
         $this->assertSame([], array_values($scavengerQueries));
+    }
+
+    #[Test]
+    public function showing_an_open_encounter_again_keeps_when_it_was_first_shown(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-01 10:00:00'));
+        $this->lookup(2, 'index', [['spot' => 'page.corner']]);
+        $first = $this->database()->table('fof_scavenger_encounters')->first();
+
+        Carbon::setTestNow(Carbon::parse('2026-12-01 10:00:05'));
+        $this->lookup(2, 'index', [['spot' => 'page.corner']]);
+        $again = $this->database()->table('fof_scavenger_encounters')->first();
+
+        Carbon::setTestNow();
+
+        $this->assertSame((int) $first->issued_at_ms, (int) $again->issued_at_ms);
+        $this->assertTrue(Carbon::parse($again->expires_at)->gt(Carbon::parse($first->expires_at)));
+    }
+
+    #[Test]
+    public function a_page_never_shows_more_than_twenty_parts_whatever_the_setting(): void
+    {
+        $this->setting(Setting::MAX_PARTS_PER_PAGE, 25);
+
+        $response = $this->send($this->request('POST', '/api/scavenger-hunt-encounters', [
+            'authenticatedAs' => 2,
+            'json' => ['data' => ['attributes' => ['route' => 'index', 'routeParams' => [], 'spots' => [['spot' => 'page.corner']], 'shownParts' => range(100, 119)]]],
+        ]));
+
+        $this->assertSame([], $this->body($response)['data']);
     }
 }

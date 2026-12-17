@@ -12,8 +12,12 @@ export default class CollectionModal extends Modal {
   oninit(vnode: Mithril.Vnode) {
     super.oninit(vnode);
 
-    Promise.all(activeHunts().map((hunt) => app.store.find<Hunt>('scavenger-hunts', String(hunt.id), { include: 'parts' }))).then((hunts) => {
-      this.hunts = hunts;
+    // allSettled: a Hunt that ended or was disabled since the page loaded is left out rather than
+    // keeping the whole collection loading.
+    Promise.allSettled(
+      activeHunts().map((hunt) => app.store.find<Hunt>('scavenger-hunts', String(hunt.id), { include: 'parts' }, { errorHandler: () => {} }))
+    ).then((results) => {
+      this.hunts = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
       m.redraw();
     });
   }

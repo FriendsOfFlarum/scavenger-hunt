@@ -4,38 +4,33 @@ import ExtensionPage from 'flarum/admin/components/ExtensionPage';
 import ItemList from 'flarum/common/utils/ItemList';
 import AssetLibrarySection from '../../src/admin/components/AssetLibrarySection';
 
-// Stand-ins for the tabbed extension page of core after 2.0.2.
-const proto = ExtensionPage.prototype as any;
-proto.usesPageTabs = function () {
-  return !this.stacked;
-};
-proto.pageTabItems = function () {
-  const items = new ItemList();
-  items.add('general', { id: 'general', label: 'General' }, 10);
-  items.add('permissions', { id: 'permissions', label: 'Permissions' }, -100);
-
-  return items;
-};
-proto.pageTabContent = function (tab: string) {
-  return `core:${tab}`;
-};
-
 beforeAll(async () => {
   bootstrapAdmin();
   await import('../../src/admin/index');
   app.initializers.get('fof-scavenger-hunt')(app);
+
+  // Something on core's General and Permissions tabs, so they show.
+  app.registry
+    .for('fof-scavenger-hunt')
+    .registerSetting({ setting: 'fof-scavenger-hunt.showHeaderIndicator', type: 'boolean', label: 'Header indicator' })
+    .registerPermission({ icon: 'fas fa-binoculars', label: 'Play', permission: 'fof-scavenger-hunt.play' }, 'reply');
 });
 
+/** Core stacks a page whose subclass renders its own `content()`. */
+class StackedPage extends ExtensionPage {
+  content() {
+    return <div className="settings" />;
+  }
+}
+
 function pageFor(id: string, stacked = false) {
-  const page = new ExtensionPage() as any;
+  const page = (stacked ? new StackedPage() : new ExtensionPage()) as any;
   page.extension = { id };
-  page.stacked = stacked;
-  page.content = () => <div className="settings" />;
 
   return page;
 }
 
-describe('the extension page on core with page tabs', () => {
+describe('the tabbed extension page', () => {
   it('adds an Images tab before Permissions', () => {
     const tabs = pageFor('fof-scavenger-hunt').pageTabItems().toArray();
 
@@ -49,21 +44,30 @@ describe('the extension page on core with page tabs', () => {
 
     expect(content.tag).toBe(AssetLibrarySection);
     expect(content.attrs.inTab).toBe(true);
-    expect(page.pageTabContent('general', {})).toBe('core:general');
+    expect(page.pageTabContent('permissions', {})?.tag).not.toBe(AssetLibrarySection);
   });
 
   it('adds no section below the tabs', () => {
-    expect(pageFor('fof-scavenger-hunt').sections({}).has('scavengerHuntAssets')).toBe(false);
-  });
-
-  it('still adds the section when the page is stacked', () => {
-    expect(pageFor('fof-scavenger-hunt', true).sections({}).has('scavengerHuntAssets')).toBe(true);
+    expect((pageFor('fof-scavenger-hunt').sections({}) as ItemList<any>).has('scavengerHuntAssets')).toBe(false);
   });
 
   it('leaves other extension pages alone', () => {
     const page = pageFor('flarum-tags');
 
     expect(page.pageTabItems().has('scavenger-hunt-assets')).toBe(false);
-    expect(page.pageTabContent('scavenger-hunt-assets', {})).toBe('core:scavenger-hunt-assets');
+    expect(page.pageTabContent('scavenger-hunt-assets', {})?.tag).not.toBe(AssetLibrarySection);
+  });
+});
+
+describe('a stacked extension page', () => {
+  it('adds the Asset library between the settings and the permissions', () => {
+    const items = pageFor('fof-scavenger-hunt', true).sections({}) as ItemList<any>;
+
+    expect(items.toArray(true).map((item: any) => item.itemName)).toEqual(['content', 'scavengerHuntAssets', 'permissions']);
+    expect(items.get('scavengerHuntAssets').tag).toBe(AssetLibrarySection);
+  });
+
+  it('leaves other extension pages alone', () => {
+    expect((pageFor('flarum-tags', true).sections({}) as ItemList<any>).has('scavengerHuntAssets')).toBe(false);
   });
 });

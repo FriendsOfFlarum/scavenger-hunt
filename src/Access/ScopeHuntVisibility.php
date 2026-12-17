@@ -24,6 +24,13 @@ class ScopeHuntVisibility
             return;
         }
 
+        // As core's discussion and user scopes: a forum closed to the actor shows them nothing.
+        if (! $actor->hasPermission('viewForum')) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
         $query->where('fof_scavenger_hunts.is_enabled', true)
             ->where(function (Builder $query) {
                 $query->whereNull('fof_scavenger_hunts.starts_at')

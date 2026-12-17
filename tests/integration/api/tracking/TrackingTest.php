@@ -168,4 +168,36 @@ class TrackingTest extends TestCase
 
         $this->assertEquals(403, $response->getStatusCode());
     }
+
+    #[Test]
+    public function participant_search_ignores_case_and_matches_wildcards_literally(): void
+    {
+        $this->prepareDatabase([
+            'users' => [['id' => 5, 'username' => 'snow_fan', 'password' => 'unused', 'email' => 'snow@machine.local', 'is_email_confirmed' => 1]],
+            'fof_scavenger_finds' => [['part_id' => 1, 'user_id' => 5, 'found_at' => Carbon::now()->toDateTimeString()]],
+        ]);
+
+        $search = fn (string $q) => array_map(
+            fn ($row) => $row['relationships']['user']['data']['id'],
+            $this->get(3, '/api/scavenger-hunt-participants', ['filter' => ['hunt' => '1', 'q' => $q], 'include' => 'user'])['data']
+        );
+
+        $this->assertSame(['4'], $search('MEM'));
+        $this->assertSame(['5'], $search('SNOW_'));
+        $this->assertSame([], $search('sno%'));
+        $this->assertSame([], $search('m_mber'));
+    }
+
+    #[Test]
+    public function deleting_a_location_keeps_the_claim_evidence_of_its_encounters(): void
+    {
+        $response = $this->send($this->request('DELETE', '/api/scavenger-hunt-locations/1', ['authenticatedAs' => 3]));
+
+        $this->assertEquals(204, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertSame(0, $this->database()->table('fof_scavenger_locations')->where('id', 1)->count());
+        $this->assertSame([200, 400, 9000], $this->database()->table('fof_scavenger_encounters')->where('part_id', 1)->orderBy('id')->pluck('claim_ms')->map(fn ($ms) => (int) $ms)->all());
+
+        $stats = $this->get(3, '/api/scavenger-hunt-stats/1')['data']['attributes'];
+        $this->assertSame(5, $stats['shown']);
+    }
 }

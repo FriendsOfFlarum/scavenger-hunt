@@ -34,6 +34,10 @@ class HuntAccess
      */
     public function canSee(User $actor): bool
     {
+        if (! $actor->hasPermission('viewForum')) {
+            return false;
+        }
+
         return $actor->isGuest() || $this->canManage($actor) || $actor->can(Permission::PLAY);
     }
 
@@ -42,7 +46,7 @@ class HuntAccess
      */
     public function canClaim(User $actor): bool
     {
-        if ($actor->isGuest() || ! $actor->can(Permission::PLAY)) {
+        if ($actor->isGuest() || ! $actor->hasPermission('viewForum') || ! $actor->can(Permission::PLAY)) {
             return false;
         }
 

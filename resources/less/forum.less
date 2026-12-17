@@ -11,6 +11,13 @@
   --scavenger-canvas-bg: var(--body-bg-shaded);
   --scavenger-canvas-radius: var(--border-radius);
   --scavenger-corner-offset: 16px;
+  --scavenger-part-backdrop: transparent;
+}
+
+// Part artwork is drawn for light pages; on a dark page dark pieces (coal, a top hat) all but vanish,
+// so every Part gets a light disc behind it.
+[data-theme^=dark] {
+  --scavenger-part-backdrop: rgba(255, 255, 255, 0.9);
 }
 
 @keyframes scavenger-wobble {
@@ -62,7 +69,7 @@
   padding: 3px;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  background: var(--scavenger-part-backdrop);
   cursor: pointer;
   filter: drop-shadow(0 0 6px var(--scavenger-part-glow));
   animation: scavenger-wobble 2.4s ease-in-out infinite;
@@ -106,6 +113,28 @@
 .HiddenPart-placeholder {
   font-size: calc(var(--scavenger-part-size) * 0.6);
   color: var(--scavenger-part-glow);
+}
+
+// A discussion list item's Part sits on the author avatar's corner, like a badge.
+.ScavengerListSpot {
+  --scavenger-part-size: 32px;
+  position: absolute;
+  inset-block-end: -8px;
+  inset-inline-end: -14px;
+  z-index: 1;
+  line-height: 0;
+
+  .PlacementTarget {
+    width: var(--scavenger-part-size);
+    height: var(--scavenger-part-size);
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
+  .PlacementTarget-label {
+    display: none;
+  }
 }
 
 .HidingSpot-postBody,
@@ -232,6 +261,16 @@
 
 // ── Header indicator ─────────────────────────────────────────────────────
 
+// In the header the basket icon speaks for itself; in the phone drawer every item has a name.
+.HuntIndicator-name {
+  display: none;
+  margin-inline-start: 4px;
+
+  @media @phone {
+    display: inline;
+  }
+}
+
 .HuntIndicator-count {
   margin-inline-start: 4px;
   font-weight: bold;
@@ -351,6 +390,11 @@
   }
 }
 
+.CompletionSummary-title {
+  margin: 0 0 15px;
+  font-size: 18px;
+}
+
 .CompletionSummary-position {
   font-size: 16px;
   font-weight: bold;
@@ -384,6 +428,29 @@
   margin-top: 10px;
   font-size: 13px;
   opacity: 0.8;
+}
+
+.HuntPage-join {
+  margin-bottom: 20px;
+  padding: 15px 20px;
+  border-radius: var(--border-radius);
+  background: var(--control-bg);
+  color: var(--control-color);
+
+  p {
+    margin: 0 0 10px;
+  }
+}
+
+.HuntPage-joinActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.CollectionView-title--progressOnly {
+  justify-content: flex-end;
+  margin: 0 0 10px;
 }
 
 .HuntPage-finishers {
@@ -427,6 +494,15 @@
 .FirstFinishers-time {
   font-size: 13px;
   color: var(--muted-color);
+}
+
+.TrophiesPage-running {
+  margin: 0;
+  padding-inline-start: 18px;
+
+  li {
+    margin-bottom: 6px;
+  }
 }
 
 .TrophiesPage-grid {
@@ -484,6 +560,7 @@
 .ScavengerDashboard-back {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: 24px;
   margin-bottom: 6px;
   color: inherit;
@@ -528,6 +605,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.ScavengerDashboard-backIcon {
+  font-size: 0.85em;
+
+  [dir='rtl'] & {
+    transform: scaleX(-1);
+  }
+}
+
 .ScavengerDashboard-newHunt {
   width: 100%;
 }
@@ -561,6 +646,12 @@
   &--scheduled {
     --pill-bg: var(--control-warning-bg);
     --pill-color: var(--control-warning-color);
+  }
+
+  &--ended,
+  &--disabled {
+    --pill-bg: var(--control-bg);
+    --pill-color: var(--control-color);
   }
 }
 
@@ -620,6 +711,28 @@
 
 .HuntParticipants-actions {
   white-space: nowrap;
+}
+
+// On narrow screens the table scrolls sideways; keep each row's actions in view instead of past the edge.
+@media @phone {
+  .HuntParticipants-table td:last-child,
+  .HuntParticipants-table th:last-child {
+    position: sticky;
+    inset-inline-end: 0;
+    background: var(--control-bg);
+    border-inline-start: 1px solid var(--body-bg);
+  }
+}
+
+.LocationRow-contextName {
+  margin: 4px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &--missing {
+    color: var(--error-color);
+  }
 }
 
 .ParticipantFindsModal-list {
@@ -1317,4 +1430,13 @@
     animation: none;
     transition: none;
   }
+}
+
+.ScavengerDashboard-loadMore {
+  margin-top: 15px;
+  text-align: center;
+}
+
+.ScavengerHunt-loadFailed {
+  color: var(--muted-color);
 }

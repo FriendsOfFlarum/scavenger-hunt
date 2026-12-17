@@ -35,6 +35,8 @@ export default [
       setting: 'fof-scavenger-hunt.maxPartsPerPage',
       type: 'number',
       min: 1,
+      // ReportedPage::MAX_SHOWN_PARTS: the server shows no more than this on a page.
+      max: 20,
       label: app.translator.trans('fof-scavenger-hunt.admin.settings.max_parts_per_page'),
       help: app.translator.trans('fof-scavenger-hunt.admin.settings.max_parts_per_page_help'),
     }))

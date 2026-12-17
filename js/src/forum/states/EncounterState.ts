@@ -16,6 +16,10 @@ export type HiddenCheck = () => boolean;
 
 const inSight: HiddenCheck = () => false;
 
+/** What the server accepts from one lookup (`ReportedPage`); more waits for the next lookup. */
+export const MAX_SPOTS_PER_LOOKUP = 50;
+export const MAX_ITEMS_PER_KIND = 20;
+
 export function reportKey(report: SpotReport): string {
   return [report.spot, report.contextType ?? '', report.contextId ?? ''].join('|');
 }
@@ -34,6 +38,13 @@ export default class EncounterState {
    */
   paused = false;
 
+  /**
+   * Goes up whenever what the spots draw changes. Core components that skip redrawing unless
+   * their own data changed (DiscussionListItem, posts) check it, so a Part arriving later
+   * still gets drawn inside them.
+   */
+  version = 0;
+
   protected mounted = new Map<string, { report: SpotReport; checks: HiddenCheck[] }>();
   protected reported = new Set<string>();
   protected encounters = new Map<string, Encounter>();
@@ -41,6 +52,8 @@ export default class EncounterState {
   protected route = '';
   protected params: Record<string, unknown> = {};
   protected timer: ReturnType<typeof setTimeout> | null = null;
+  /** One lookup at a time, so each one knows which Parts the previous ones put on the page. */
+  protected inFlight = false;
 
   isActive(): boolean {
     // Hunt managers see every hiding place on the dashboard, so Parts there would only cost lookups.
@@ -88,6 +101,7 @@ export default class EncounterState {
     this.params = params;
     this.reported.clear();
     this.encounters.clear();
+    this.version++;
     this.schedule();
   }
 
@@ -103,18 +117,64 @@ export default class EncounterState {
     return this.encounters.get(reportKey(report));
   }
 
+  /**
+   * Takes a Part off the page, wherever it is drawn: once collected (or failed), no copy of it stays.
+   */
   forget(encounter: Encounter): void {
+    const partId = (encounter.part() || null)?.id();
+
     for (const [key, candidate] of this.encounters) {
-      if (candidate === encounter) {
+      if (candidate === encounter || (partId && (candidate.part() || null)?.id() === partId)) {
         this.encounters.delete(key);
       }
     }
+
+    this.version++;
   }
 
   pendingReports(): SpotReport[] {
     return [...this.mounted.entries()]
       .filter(([key, entry]) => !this.reported.has(key) && !entry.checks.every((isHidden) => isHidden()))
       .map(([, entry]) => entry.report);
+  }
+
+  /**
+   * The next lookup's share of the pending reports, within what the server accepts from one;
+   * the rest stay pending for the following lookup.
+   */
+  nextBatch(): SpotReport[] {
+    const batch: SpotReport[] = [];
+    const items: Record<string, Set<number>> = {};
+
+    for (const report of this.pendingReports()) {
+      if (batch.length >= MAX_SPOTS_PER_LOOKUP) break;
+
+      if (report.contextType && report.contextId !== undefined) {
+        const ids = (items[report.contextType] ??= new Set());
+
+        if (!ids.has(report.contextId) && ids.size >= MAX_ITEMS_PER_KIND) continue;
+
+        ids.add(report.contextId);
+      }
+
+      batch.push(report);
+    }
+
+    return batch;
+  }
+
+  /**
+   * Parts earlier lookups already put on this page; the server counts them towards its per-page limit.
+   */
+  shownParts(): number[] {
+    const ids = new Set<number>();
+
+    this.encounters.forEach((encounter) => {
+      const id = (encounter.part() || null)?.id();
+      if (id) ids.add(Number(id));
+    });
+
+    return [...ids];
   }
 
   schedule(): void {
@@ -133,7 +193,12 @@ export default class EncounterState {
   }
 
   async lookup(): Promise<void> {
-    const reports = this.pendingReports();
+    // The running lookup schedules the next one when it finishes.
+    if (this.inFlight) {
+      return;
+    }
+
+    const reports = this.nextBatch();
 
     if (!reports.length || !this.isActive()) {
       return;
@@ -143,17 +208,25 @@ export default class EncounterState {
 
     const page = this.page;
 
+    this.inFlight = true;
+
     const payload = await app
       .request<ApiPayloadPlural>({
         method: 'POST',
         url: `${app.forum.attribute('apiUrl')}/scavenger-hunt-encounters`,
-        body: { data: { attributes: { route: this.route, routeParams: this.params, spots: reports } } },
+        body: { data: { attributes: { route: this.route, routeParams: this.params, spots: reports, shownParts: this.shownParts() } } },
         // A refused lookup (rate limit, network) just means nothing appears; never alert.
         errorHandler: () => {},
       })
-      .catch(() => null);
+      .catch(() => null)
+      .finally(() => {
+        this.inFlight = false;
+      });
 
     if (!payload || page !== this.page) {
+      // Spots that mounted meanwhile (or on the new page) still need their lookup.
+      if (this.pendingReports().length) this.schedule();
+
       return;
     }
 
@@ -167,7 +240,13 @@ export default class EncounterState {
     });
 
     if (encounters.length) {
+      this.version++;
       m.redraw();
+    }
+
+    // Spots over one lookup's limits (a long tag list, say), or that mounted while it ran, go in the next one.
+    if (this.pendingReports().length) {
+      this.schedule();
     }
   }
 }

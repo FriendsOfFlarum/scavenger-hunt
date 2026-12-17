@@ -17,6 +17,8 @@ export interface LocationRowAttrs extends ComponentAttrs {
   spots: HidingSpotDefinition[];
   routes: PageRoute[];
   ondeleted: (location: Location) => void;
+  /** A new Location's save() resolves to a different, stored model, which replaces the unsaved one. */
+  onsaved?: (unsaved: Location, saved: Location) => void;
 }
 
 export default class LocationRow extends Component<LocationRowAttrs> {
@@ -71,7 +73,13 @@ export default class LocationRow extends Component<LocationRowAttrs> {
 
     location
       .save(attributes)
-      .then(() => toast(app.translator.trans('fof-scavenger-hunt.forum.dashboard.saved')))
+      .then((saved) => {
+        if (saved !== location) {
+          this.attrs.onsaved?.(location, saved);
+        }
+
+        toast(app.translator.trans('fof-scavenger-hunt.forum.dashboard.saved'));
+      })
       .catch(() => {})
       .finally(() => {
         this.saving = false;

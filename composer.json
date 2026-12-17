@@ -23,8 +23,9 @@
         }
     ],
     "require": {
-        "flarum/core": "^2.0.0",
-        "enshrined/svg-sanitize": "^1.1.1"
+        "flarum/core": "^2.1.0-beta.5",
+        "enshrined/svg-sanitize": "^1.1.1",
+        "intervention/image": "^3.7"
     },
     "authors": [
         {
@@ -80,12 +81,12 @@
         }
     },
     "require-dev": {
-        "flarum/phpstan": "^2.0.0",
-        "flarum/testing": "^2.0.0",
-        "flarum/tags": "^2.0",
+        "flarum/phpstan": "^2.1.0-beta.5",
+        "flarum/testing": "^2.1.0-beta.5",
+        "flarum/tags": "^2.1.0-beta.5",
         "fof/gamification": "2.x-dev",
-        "flarum/audit": "^2.0",
-        "flarum/gdpr": "^2.0"
+        "flarum/audit": "^2.1.0-beta.5",
+        "flarum/gdpr": "^2.1.0-beta.5"
     },
     "suggest": {
         "flarum/tags": "Hide parts on tag tiles.",
@@ -101,7 +102,9 @@
             "@test:integration"
         ],
         "test:unit": "phpunit -c tests/phpunit.unit.xml",
+        "test:unit:filter": "phpunit -c tests/phpunit.unit.xml --filter",
         "test:integration": "phpunit -c tests/phpunit.integration.xml",
+        "test:integration:filter": "phpunit -c tests/phpunit.integration.xml --filter",
         "test:integration:deprecations": "phpunit -c tests/phpunit.integration.xml --display-deprecations",
         "test:setup": "@php tests/integration/setup.php"
     },
@@ -109,7 +112,9 @@
         "analyse:phpstan": "Run static analysis",
         "test": "Runs all tests.",
         "test:unit": "Runs all unit tests.",
+        "test:unit:filter": "Runs the unit tests matching a pattern.",
         "test:integration": "Runs all integration tests.",
+        "test:integration:filter": "Runs the integration tests matching a pattern.",
         "test:integration:deprecations": "Runs all integration tests and lists the deprecations they trigger.",
         "test:setup": "Sets up a database for use with integration tests. Execute this only once."
     },

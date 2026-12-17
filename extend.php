@@ -175,5 +175,5 @@ return [
         ->default(Setting::DAILY_LOOKUP_LIMIT, 1500)
         ->default(Setting::MANAGERS_CAN_PLAY, false)
         ->default(Setting::SHOW_HEADER_INDICATOR, true)
-        ->serializeToForum('fof-scavenger-hunt.showHeaderIndicator', Setting::SHOW_HEADER_INDICATOR, 'boolval'),
+        ->serializeToForum('scavengerHuntShowHeaderIndicator', Setting::SHOW_HEADER_INDICATOR, 'boolval'),
 ];

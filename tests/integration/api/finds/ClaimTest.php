@@ -210,4 +210,16 @@ class ClaimTest extends TestCase
         $this->assertSame(1, $this->database()->table('fof_scavenger_finds')->count());
         $this->assertSame(1, $this->dispatched['found']);
     }
+
+    #[Test]
+    public function a_token_for_a_hiding_place_since_deleted_is_refused(): void
+    {
+        $token = $this->tokenFor(2, 'page.corner');
+
+        // What deleting the Location does to its Encounters on databases that enforce foreign keys.
+        $this->database()->table('fof_scavenger_encounters')->update(['location_id' => null]);
+
+        $this->assertEquals(422, $this->claim(2, $token)->getStatusCode());
+        $this->assertSame(0, $this->database()->table('fof_scavenger_finds')->count());
+    }
 }

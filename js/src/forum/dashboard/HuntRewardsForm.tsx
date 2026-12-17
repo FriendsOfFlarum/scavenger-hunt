@@ -4,6 +4,7 @@ import Button from 'flarum/common/components/Button';
 import Select from 'flarum/common/components/Select';
 import Group from 'flarum/common/models/Group';
 import Stream from 'flarum/common/utils/Stream';
+import type { ApiPayloadSingle } from 'flarum/common/Store';
 import type Mithril from 'mithril';
 import type Hunt from '../../common/models/Hunt';
 import toast from '../utils/toast';
@@ -13,6 +14,11 @@ export interface HuntRewardsFormAttrs extends ComponentAttrs {
 }
 
 const NONE = '';
+
+// Select lists number-like keys first and in numeric order (JS object key order), which would put
+// "No group" last; a prefix keeps the options in the order they are added.
+const optionKey = (groupId: string) => (groupId === NONE ? NONE : `group-${groupId}`);
+const groupIdOf = (key: string) => key.replace(/^group-/, '');
 
 export default class HuntRewardsForm extends Component<HuntRewardsFormAttrs> {
   protected saving = false;
@@ -35,13 +41,18 @@ export default class HuntRewardsForm extends Component<HuntRewardsFormAttrs> {
     app.store
       .all<Group>('groups')
       .filter((group) => ![Group.ADMINISTRATOR_ID, Group.GUEST_ID, Group.MEMBER_ID].includes(group.id()!))
-      .forEach((group) => (options[group.id()!] = group.namePlural()));
+      .forEach((group) => (options[optionKey(group.id()!)] = group.namePlural()));
 
     return (
       <form className="HuntForm Form" onsubmit={(e: SubmitEvent) => this.save(e)}>
         <div className="Form-group">
           <label>{app.translator.trans('fof-scavenger-hunt.forum.dashboard.rewards.group')}</label>
-          <Select options={options} value={this.groupId()} disabled={!canAwardGroups} onchange={(value: string) => this.groupId(value)} />
+          <Select
+            options={options}
+            value={optionKey(this.groupId())}
+            disabled={!canAwardGroups}
+            onchange={(value: string) => this.groupId(groupIdOf(value))}
+          />
           <div className="helpText">
             {app.translator.trans(`fof-scavenger-hunt.forum.dashboard.rewards.${canAwardGroups ? 'group_help' : 'group_locked_help'}`)}
           </div>
@@ -73,16 +84,25 @@ export default class HuntRewardsForm extends Component<HuntRewardsFormAttrs> {
 
     this.saving = true;
 
-    const data: Record<string, unknown> = { rewardMessage: this.message() || null };
+    const hunt = this.attrs.hunt;
+    const data: Record<string, any> = { type: 'scavenger-hunts', id: hunt.id(), attributes: { rewardMessage: this.message() || null } };
 
     // The server refuses the relationship from anyone without user.editGroups, so leave it out for them.
+    // Sent by hand because Model.save() drops a null relationship, so "No group" would never clear it.
     if (HuntRewardsForm.canAwardGroups()) {
-      data.relationships = { rewardGroup: groupId ? (app.store.getById<Group>('groups', groupId) ?? null) : null };
+      data.relationships = { rewardGroup: { data: groupId ? { type: 'groups', id: groupId } : null } };
     }
 
-    this.attrs.hunt
-      .save(data)
-      .then(() => toast(app.translator.trans('fof-scavenger-hunt.forum.dashboard.saved')))
+    app
+      .request<ApiPayloadSingle>({
+        method: 'PATCH',
+        url: `${app.forum.attribute('apiUrl')}/scavenger-hunts/${hunt.id()}`,
+        body: { data },
+      })
+      .then((payload) => {
+        app.store.pushPayload(payload);
+        toast(app.translator.trans('fof-scavenger-hunt.forum.dashboard.saved'));
+      })
       .catch(() => {})
       .finally(() => {
         this.saving = false;

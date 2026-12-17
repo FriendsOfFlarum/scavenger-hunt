@@ -18,6 +18,7 @@ use Flarum\Testing\integration\TestCase;
 use FoF\ScavengerHunt\Tests\integration\InteractsWithAssets;
 use FoF\ScavengerHunt\Tests\integration\InteractsWithHunts;
 use PHPUnit\Framework\Attributes\DataProvider;
+use FoF\ScavengerHunt\Tests\unit\Image\GifFramesTest;
 use PHPUnit\Framework\Attributes\Test;
 
 class UploadAssetTest extends TestCase
@@ -325,5 +326,37 @@ class UploadAssetTest extends TestCase
         $this->prepareDatabase(['fof_scavenger_assets' => $rows]);
 
         $this->assertEquals(201, $this->upload(1, $this->rasterImage('png'))->getStatusCode());
+    }
+
+    #[Test]
+    public function an_animated_gif_within_the_pixel_cap_is_accepted(): void
+    {
+        $response = $this->upload(1, GifFramesTest::animation(100, 100, 10), 'sparkle.gif');
+
+        $this->assertEquals(201, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertSame('image/gif', $this->body($response)['data']['attributes']['mimeType']);
+    }
+
+    #[Test]
+    public function an_animation_whose_frames_together_pass_the_pixel_cap_is_rejected(): void
+    {
+        // 2000 × 2000 × 7 frames = 28 million pixels, each frame within the cap on its own.
+        $response = $this->upload(1, GifFramesTest::animation(2000, 2000, 7), 'long.gif');
+
+        $this->assertEquals(422, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertStringContainsString('This animation has too many frames for its size.', (string) $response->getBody());
+        $this->assertSame(0, $this->database()->table('fof_scavenger_assets')->count());
+    }
+
+    #[Test]
+    public function a_gif_with_a_frame_larger_than_its_canvas_is_rejected(): void
+    {
+        // The canvas passes every size check; the frame's own 60000 × 60000 is what a decoder would build.
+        $response = $this->upload(1, GifFramesTest::oversizedFrame(1, 1, 60000, 60000), 'tiny.gif');
+
+        // Its own message: GD would refuse the file anyway, but Imagick decodes the frame at full size.
+        $this->assertEquals(422, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertStringContainsString('A frame of this GIF is larger than the image itself.', (string) $response->getBody());
+        $this->assertSame(0, $this->database()->table('fof_scavenger_assets')->count());
     }
 }

@@ -26,7 +26,24 @@ describe('CompletionSummary', () => {
     expect(summary).toHaveElement('.CompletionSummary-reward .CompletionSummary-rewardMessage');
   });
 
+  it('names the hunt that was completed', () => {
+    expect(mq(CompletionSummary, { hunt: hunt({ finishingPosition: 1 }) })).toContainRaw('fof-scavenger-hunt.forum.completion_modal.completed');
+  });
+
   it('leaves the reward out when there is none', () => {
     expect(mq(CompletionSummary, { hunt: hunt({ finishingPosition: 1 }) })).not.toHaveElement('.CompletionSummary-reward');
+  });
+
+  it("shows the hunt's completed picture when it has one", () => {
+    const summary = mq(CompletionSummary, { hunt: hunt({ finishingPosition: 1, imageUrl: '/base.svg', completedImageUrl: '/done.svg' }) });
+
+    expect(summary).toHaveElement('.CollectionView-canvas img[src="/done.svg"]');
+    expect(summary).not.toHaveElement('img[src="/base.svg"]');
+  });
+
+  it('builds the picture from its parts without a completed picture', () => {
+    const summary = mq(CompletionSummary, { hunt: hunt({ finishingPosition: 1, imageUrl: '/base.svg', completedImageUrl: null }) });
+
+    expect(summary).toHaveElement('.CollectionView-canvas img[src="/base.svg"]');
   });
 });

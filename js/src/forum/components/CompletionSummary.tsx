@@ -23,6 +23,10 @@ export default class CompletionSummary extends Component<CompletionSummaryAttrs>
 
     return (
       <div className="CompletionSummary">
+        <h3 className="CompletionSummary-title">
+          {app.translator.trans('fof-scavenger-hunt.forum.completion_modal.completed', { hunt: hunt.title() })}
+        </h3>
+
         <CollectableCanvas hunt={hunt} parts={parts} complete />
 
         {position ? (

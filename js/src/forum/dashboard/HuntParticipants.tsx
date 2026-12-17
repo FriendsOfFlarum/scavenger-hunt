@@ -12,6 +12,7 @@ import type Mithril from 'mithril';
 import type Hunt from '../../common/models/Hunt';
 import type Participant from '../../common/models/Participant';
 import toast from '../utils/toast';
+import duration from '../utils/duration';
 
 export interface HuntParticipantsAttrs extends ComponentAttrs {
   hunt: Hunt;
@@ -24,6 +25,8 @@ export default class HuntParticipants extends Component<HuntParticipantsAttrs> {
   protected search = '';
   protected sort = '-foundCount';
   protected searchTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Only the latest request's results are shown, so a slow answer to an older search can't replace a newer one. */
+  protected requestId = 0;
 
   oninit(vnode: Mithril.Vnode<HuntParticipantsAttrs, this>) {
     super.oninit(vnode);
@@ -103,7 +106,7 @@ export default class HuntParticipants extends Component<HuntParticipantsAttrs> {
           {participant.foundCount()}/{this.attrs.hunt.partCount()}
         </td>
         <td>{completedAt ? [`#${participant.position()} · `, humanTime(completedAt)] : '—'}</td>
-        <td>{ms === null ? '—' : `${(ms / 1000).toFixed(1)} s`}</td>
+        <td>{duration(ms)}</td>
         <td className="HuntParticipants-actions">
           {user && (
             <Button
@@ -140,6 +143,8 @@ export default class HuntParticipants extends Component<HuntParticipantsAttrs> {
   }
 
   protected load(fresh: boolean): void {
+    const requestId = ++this.requestId;
+
     this.loading = true;
 
     const filter: Record<string, string> = { hunt: this.attrs.hunt.id()! };
@@ -153,10 +158,15 @@ export default class HuntParticipants extends Component<HuntParticipantsAttrs> {
         page: { offset: fresh ? 0 : this.participants.length, limit: 20 },
       })
       .then((participants) => {
+        if (requestId !== this.requestId) return;
+
         this.participants = fresh ? participants : [...this.participants, ...participants];
         this.more = !!participants.payload?.links?.next;
       })
+      .catch(() => {})
       .finally(() => {
+        if (requestId !== this.requestId) return;
+
         this.loading = false;
         m.redraw();
       });
@@ -179,6 +189,8 @@ export default class HuntParticipants extends Component<HuntParticipantsAttrs> {
         this.participants = this.participants.filter((candidate) => candidate !== participant);
         toast(app.translator.trans('fof-scavenger-hunt.forum.dashboard.participants.reset_done', { user: username(user) }));
         m.redraw();
-      });
+      })
+      // The default handler has already shown the error.
+      .catch(() => {});
   }
 }

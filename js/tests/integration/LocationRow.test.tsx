@@ -76,4 +76,21 @@ describe('LocationRow', () => {
 
     expect(sent(request).attributes).toEqual({ spot: 'page.footer', route: 'index', contextType: null, contextId: null });
   });
+
+  it('hands the stored Location that save() resolves to back to its editor', async () => {
+    mockApi();
+    const unsaved = app.store.createRecord<Location>('scavenger-hunt-locations');
+    const onsaved = jest.fn();
+    const row = mq(LocationRow, { location: unsaved, part: part(), spots: spots(), routes: [], ondeleted: () => {}, onsaved });
+
+    row.click('.LocationRow-actions .Button:not(.Button--danger)');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(onsaved).toHaveBeenCalledTimes(1);
+    const [given, saved] = onsaved.mock.calls[0] as [Location, Location];
+    expect(given).toBe(unsaved);
+    expect(saved.exists).toBe(true);
+    expect(saved.id()).toBe('500');
+  });
 });

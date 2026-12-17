@@ -19,6 +19,8 @@ use Flarum\Api\Serializer;
 use FoF\ScavengerHunt\HidingSpot\HidingSpotRegistry;
 use FoF\ScavengerHunt\HidingSpot\ReportedPage;
 use FoF\ScavengerHunt\Lookup\EncounterResolver;
+use FoF\ScavengerHunt\Lookup\ItemBudget;
+use FoF\ScavengerHunt\Lookup\LookupThrottler;
 use FoF\ScavengerHunt\Lookup\ResolvedEncounter;
 use FoF\ScavengerHunt\Progress\ActorProgress;
 use Illuminate\Support\Arr;
@@ -36,6 +38,7 @@ class EncounterResource extends AbstractResource
         protected EncounterResolver $resolver,
         protected HidingSpotRegistry $spots,
         protected ActorProgress $progress,
+        protected ItemBudget $budget,
     ) {
     }
 
@@ -56,12 +59,11 @@ class EncounterResource extends AbstractResource
             Endpoint\Endpoint::make('lookup')
                 ->route('POST', '/')
                 ->action(function (Context $context) {
+                    $actor = $context->getActor();
                     $attributes = Arr::get($context->body(), 'data.attributes');
+                    $page = ReportedPage::fromRequest(is_array($attributes) ? $attributes : [], $this->spots, $actor);
 
-                    return $this->resolver->resolve(
-                        $context->getActor(),
-                        ReportedPage::fromRequest(is_array($attributes) ? $attributes : [], $this->spots, $context->getActor())
-                    );
+                    return $this->resolver->resolve($actor, $this->budget->apply($page, LookupThrottler::identity($context->request, $actor)));
                 })
                 ->response(function (Context $context, array $encounters) {
                     $this->progress->scope($context, array_map(fn (ResolvedEncounter $encounter) => $encounter->part->hunt_id, $encounters));

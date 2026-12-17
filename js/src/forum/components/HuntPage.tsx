@@ -29,6 +29,8 @@ export default class HuntPage extends Page {
       .then((hunt) => {
         this.hunt = hunt;
         app.setTitle(hunt.title());
+        // On phones the sidebar becomes the header's dropdown, labelled "All Discussions" unless told otherwise.
+        app.current.set('titleControlLabel', hunt.title());
         this.loadFinishers();
       })
       .catch(() => {
@@ -76,7 +78,24 @@ export default class HuntPage extends Page {
 
     return (
       <div className="HuntPage-content">
-        <CollectionView hunt={this.hunt} />
+        {!app.session.user && this.hunt.isActive() && (
+          <div className="HuntPage-join">
+            <p>{app.translator.trans('fof-scavenger-hunt.forum.hunt_page.join')}</p>
+            <div className="HuntPage-joinActions">
+              {app.forum.attribute('allowSignUp') && (
+                <Button className="Button Button--primary" onclick={() => app.modal.show(() => import('flarum/forum/components/SignUpModal'))}>
+                  {app.translator.trans('core.forum.header.sign_up_link')}
+                </Button>
+              )}
+              <Button className="Button" onclick={() => app.modal.show(() => import('flarum/forum/components/LogInModal'))}>
+                {app.translator.trans('core.forum.header.log_in_link')}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* The hero already names the hunt. */}
+        <CollectionView hunt={this.hunt} showTitle={false} />
 
         <section className="HuntPage-finishers">
           <h3>{app.translator.trans('fof-scavenger-hunt.forum.hunt_page.first_finishers')}</h3>

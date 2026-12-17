@@ -73,6 +73,15 @@ class EncounterResolver
     }
 
     /**
+     * An Encounter's Claim token: keyed by its Hunt's secret seed, so it can be issued again for
+     * the same open Encounter without being stored, and can't be worked out from outside the server.
+     */
+    public static function claimToken(string $seed, int $encounterId): string
+    {
+        return hash_hmac('sha256', "claim:$encounterId", $seed);
+    }
+
+    /**
      * @return list<ResolvedEncounter>
      */
     public function resolve(User $actor, ReportedPage $page): array
@@ -81,8 +90,15 @@ class EncounterResolver
             return [];
         }
 
+        // The page-wide cap counts the Parts earlier lookups for this page view already showed.
+        $limit = min(ReportedPage::MAX_SHOWN_PARTS, max(1, (int) $this->settings->get(Setting::MAX_PARTS_PER_PAGE))) - count($page->shownParts);
+
+        if ($limit < 1) {
+            return [];
+        }
+
         $map = $this->maps->get();
-        $candidates = $this->candidates($map, $actor, $page);
+        $candidates = array_diff_key($this->candidates($map, $actor, $page), array_flip($page->shownParts));
 
         // The common case — nothing hidden on this page — ends here without touching the database.
         if ($candidates === []) {
@@ -107,11 +123,33 @@ class EncounterResolver
 
         $canClaim = $this->access->canClaim($actor);
         $open = $canClaim ? $this->openEncounters($actor, array_keys($candidates)) : [];
+
+        $ranks = [];
+
+        foreach (array_keys($candidates) as $partId) {
+            /** @var PartEntry $entry */
+            $entry = $map->part($partId);
+            $ranks[$partId] = $this->rank($entry);
+        }
+
+        uksort($candidates, fn (int $a, int $b) => $ranks[$a] <=> $ranks[$b]);
+
         $chosen = [];
+        // A spot draws one Part, so a spot a higher-ranked Part takes is not offered to the rest.
+        $taken = [];
 
         foreach ($candidates as $partId => $matches) {
+            if (count($chosen) >= $limit) {
+                break;
+            }
+
             /** @var PartEntry $part */
             $part = $map->part($partId);
+            $matches = array_values(array_filter($matches, fn (array $match) => ! isset($taken[$this->spotKey($match[1])])));
+
+            if ($matches === []) {
+                continue;
+            }
 
             $match = $part['mode'] === PlacementMode::Wandering->value
                 ? $this->wandering($part, $matches, $actor, $open[$partId] ?? [])
@@ -119,12 +157,9 @@ class EncounterResolver
 
             if ($match !== null) {
                 $chosen[] = ['part' => $part, 'location' => $match[0], 'reported' => $match[1]];
+                $taken[$this->spotKey($match[1])] = true;
             }
         }
-
-        usort($chosen, fn (array $a, array $b) => $this->rank($a['part']) <=> $this->rank($b['part']));
-
-        $chosen = array_slice($chosen, 0, max(1, (int) $this->settings->get(Setting::MAX_PARTS_PER_PAGE)));
 
         return $this->issue($actor, $canClaim, $chosen, $open);
     }
@@ -223,6 +258,11 @@ class EncounterResolver
         return $kept;
     }
 
+    protected function spotKey(ReportedSpot $reported): string
+    {
+        return $reported->spot.'|'.$reported->contextId;
+    }
+
     protected function itemGroup(ReportedSpot $reported): string
     {
         return $reported->contextType.'|'.($this->spots->get($reported->spot)->constrain ?? '');
@@ -268,6 +308,7 @@ class EncounterResolver
         $encounters = Encounter::query()
             ->where('user_id', $actor->id)
             ->whereIn('part_id', $partIds)
+            ->whereNotNull('location_id')
             ->whereNull('claimed_at')
             ->where('expires_at', '>', Carbon::now())
             ->orderBy('id')
@@ -367,17 +408,31 @@ class EncounterResolver
             $expiresAt = null;
 
             if ($canClaim) {
-                $token = bin2hex(random_bytes(32));
+                $encounter = collect($open[$part->id] ?? [])->firstWhere('location_id', $choice['location']['id']);
 
-                $encounter = collect($open[$part->id] ?? [])->firstWhere('location_id', $choice['location']['id']) ?? new Encounter();
-                $encounter->part_id = $part->id;
-                $encounter->user_id = $actor->id;
-                $encounter->location_id = $choice['location']['id'];
-                $encounter->token_hash = hash('sha256', $token);
-                $encounter->created_at = $now;
-                $encounter->issued_at_ms = $now->getTimestampMs();
+                if ($encounter === null) {
+                    $encounter = new Encounter();
+                    $encounter->part_id = $part->id;
+                    $encounter->user_id = $actor->id;
+                    $encounter->location_id = $choice['location']['id'];
+                    $encounter->created_at = $now;
+                    $encounter->issued_at_ms = $now->getTimestampMs();
+                    // A placeholder until the id the token is derived from exists.
+                    $encounter->token_hash = hash('sha256', random_bytes(32));
+                }
+
+                // Showing an open Encounter again keeps its token, so a copy already on screen
+                // (an earlier lookup, another tab) stays claimable, and keeps its issue time, so
+                // claim speed is measured from when the Part was first shown.
                 $encounter->expires_at = $now->copy()->addMinutes($lifetime);
                 $encounter->save();
+
+                $token = self::claimToken((string) $part->hunt?->seed, $encounter->id);
+
+                if ($encounter->token_hash !== hash('sha256', $token)) {
+                    $encounter->token_hash = hash('sha256', $token);
+                    $encounter->save();
+                }
 
                 $expiresAt = $encounter->expires_at;
             }

@@ -29,8 +29,10 @@ const keys = new WeakMap<Location, string>();
 
 /** A stable vnode key for a Location, including ones not saved yet. */
 function keyFor(location: Location): string {
+  if (keys.has(location)) return keys.get(location)!;
   if (location.id()) return location.id()!;
-  if (!keys.has(location)) keys.set(location, `new-${++unsavedKeys}`);
+
+  keys.set(location, `new-${++unsavedKeys}`);
 
   return keys.get(location)!;
 }
@@ -189,6 +191,11 @@ export default class PartEditor extends Component<PartEditorAttrs> {
               spots={this.attrs.spots}
               routes={this.attrs.routes}
               ondeleted={(deleted: Location) => (this.locations = this.locations.filter((candidate) => candidate !== deleted))}
+              onsaved={(unsaved: Location, saved: Location) => {
+                // A new record's save() resolves to a different, stored model; keep the row's key so it isn't redrawn from scratch.
+                keys.set(saved, keyFor(unsaved));
+                this.locations = this.locations.map((candidate) => (candidate === unsaved ? saved : candidate));
+              }}
             />
           ))}
           <div className="PartEditor-locationActions">

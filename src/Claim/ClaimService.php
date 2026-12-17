@@ -64,6 +64,8 @@ class ClaimService
             // only one can flip claimed_at from null.
             $claimed = Encounter::query()
                 ->whereKey($encounter->id)
+                // Its Location was deleted since it was shown: the Part is no longer hidden there.
+                ->whereNotNull('location_id')
                 ->whereNull('claimed_at')
                 ->where('expires_at', '>', $now)
                 ->update([

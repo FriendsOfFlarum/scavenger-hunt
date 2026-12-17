@@ -1,5 +1,6 @@
 fof-scavenger-hunt:
   forum:
+    load_failed: "This couldn't be loaded. Reload the page to try again."
     part:
       collect: "Collect the {part}"
       sign_up_prompt: "Log in or sign up to collect the {part}!"
@@ -8,6 +9,7 @@ fof-scavenger-hunt:
       hunt_completed: "You found every part of {hunt}! Well done!"
     indicator:
       label: "Scavenger hunt: {found} of {total} parts found"
+      name: Scavenger hunt
     collection:
       title: Your collection
       progress: "{found} of {total} found"
@@ -16,8 +18,8 @@ fof-scavenger-hunt:
       no_hint: Somewhere on the forum…
       empty: There are no scavenger hunts running right now.
     completion_modal:
-      title: "You completed {hunt}!"
-      loading_title: Well done!
+      title: Well done!
+      completed: "You completed {hunt}!"
       position: "You were finisher number {position}."
       reward: Your reward
       view_hunt: See all finishers
@@ -26,6 +28,7 @@ fof-scavenger-hunt:
     settings:
       notify_hunt_completed: I complete a scavenger hunt
     hunt_page:
+      join: Log in or sign up to start collecting. Every part you find is saved to your collection.
       first_finishers: First finishers
       no_finishers: Nobody has finished this hunt yet. Will you be first?
       load_more: Load more
@@ -36,6 +39,7 @@ fof-scavenger-hunt:
     trophies:
       nav: Trophies
       empty: No trophies yet.
+      empty_own: No trophies yet. Find every part of a hunt to win one.
       finished: "Finisher #{position}"
       show_reward: Show reward
     placement_mode:
@@ -62,9 +66,10 @@ fof-scavenger-hunt:
       subtitle: Hide parts around the forum and watch members hunt them down.
       denied: You don't have permission to manage scavenger hunts.
       empty: No hunts yet. Start one from a template!
+      load_more: Load more
       new_hunt: New hunt
       all_hunts: All hunts
-      back: ← All hunts
+      back: All hunts
       save: Save
       saved: Saved.
       columns:
@@ -90,6 +95,7 @@ fof-scavenger-hunt:
         finds: parts found
         completions: completions
         find_rate: found when shown
+        find_rate_column: Found when shown
         parts_heading: Parts
         part: Part
         shown: Shown
@@ -220,6 +226,7 @@ fof-scavenger-hunt:
         any_page: Any page
         item: "Specific {type}"
         any_item: Any
+        item_not_found: Nothing with this number can be found.
         unavailable: This hiding spot isn't available any more, so the part won't appear here.
         delete: Delete hiding place
         place_on_forum: Place on the forum
@@ -240,9 +247,9 @@ fof-scavenger-hunt:
       token_lifetime: Claim window (minutes)
       token_lifetime_help: How long a part stays collectable after it appears.
       lookup_rate_limit: Lookups per minute
-      lookup_rate_limit_help: How often one member (or one guest IP) may check a page for parts.
-      daily_lookup_limit: Lookups per member per day
-      daily_lookup_limit_help: Holds scripts to roughly human browsing speed.
+      lookup_rate_limit_help: How often one member, or one guest address (for IPv6, one /64 network), may check a page for parts.
+      daily_lookup_limit: Lookups per day
+      daily_lookup_limit_help: For each member, and each guest address. Holds scripts to roughly human browsing speed.
     assets:
       title: Image library
       tab: Images
@@ -294,6 +301,8 @@ fof-scavenger-hunt:
     asset_file_missing: Choose an image to upload.
     asset_type_invalid: Upload a PNG, JPEG, GIF, WebP or SVG image.
     asset_too_large: Images can be up to 2 MB.
+    asset_animation_too_large: This animation has too many frames for its size. Use fewer frames or make it smaller.
+    asset_frame_outside_image: A frame of this GIF is larger than the image itself. Save it again from an image editor.
   lib:
     artwork:
       guide_link: Artwork guide
