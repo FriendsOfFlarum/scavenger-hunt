@@ -18,7 +18,6 @@ use Flarum\Testing\integration\TestCase;
 use FoF\ScavengerHunt\Tests\integration\InteractsWithAssets;
 use FoF\ScavengerHunt\Tests\integration\InteractsWithHunts;
 use PHPUnit\Framework\Attributes\DataProvider;
-use FoF\ScavengerHunt\Tests\unit\Image\GifFramesTest;
 use PHPUnit\Framework\Attributes\Test;
 
 class UploadAssetTest extends TestCase
@@ -331,7 +330,7 @@ class UploadAssetTest extends TestCase
     #[Test]
     public function an_animated_gif_within_the_pixel_cap_is_accepted(): void
     {
-        $response = $this->upload(1, GifFramesTest::animation(100, 100, 10), 'sparkle.gif');
+        $response = $this->upload(1, $this->animatedGif(100, 100, 10), 'sparkle.gif');
 
         $this->assertEquals(201, $response->getStatusCode(), (string) $response->getBody());
         $this->assertSame('image/gif', $this->body($response)['data']['attributes']['mimeType']);
@@ -341,7 +340,7 @@ class UploadAssetTest extends TestCase
     public function an_animation_whose_frames_together_pass_the_pixel_cap_is_rejected(): void
     {
         // 2000 × 2000 × 7 frames = 28 million pixels, each frame within the cap on its own.
-        $response = $this->upload(1, GifFramesTest::animation(2000, 2000, 7), 'long.gif');
+        $response = $this->upload(1, $this->animatedGif(2000, 2000, 7), 'long.gif');
 
         $this->assertEquals(422, $response->getStatusCode(), (string) $response->getBody());
         $this->assertStringContainsString('This animation has too many frames for its size.', (string) $response->getBody());
@@ -352,11 +351,55 @@ class UploadAssetTest extends TestCase
     public function a_gif_with_a_frame_larger_than_its_canvas_is_rejected(): void
     {
         // The canvas passes every size check; the frame's own 60000 × 60000 is what a decoder would build.
-        $response = $this->upload(1, GifFramesTest::oversizedFrame(1, 1, 60000, 60000), 'tiny.gif');
+        $response = $this->upload(1, $this->oversizedFrameGif(1, 1, 60000, 60000), 'tiny.gif');
 
-        // Its own message: GD would refuse the file anyway, but Imagick decodes the frame at full size.
+        // Not GD's refusal, which this file would also get: the size check stops it first.
         $this->assertEquals(422, $response->getStatusCode(), (string) $response->getBody());
-        $this->assertStringContainsString('A frame of this GIF is larger than the image itself.', (string) $response->getBody());
+        $this->assertStringContainsString('This image is too large.', (string) $response->getBody());
+        $this->assertSame(0, $this->database()->table('fof_scavenger_assets')->count());
+    }
+
+    #[Test]
+    public function an_animated_webp_whose_frames_together_pass_the_pixel_cap_is_rejected(): void
+    {
+        // 2000 × 2000 × 7 frames = 28 million pixels. Imagick decodes every frame, even when asked for the first.
+        $response = $this->upload(1, $this->animatedWebp(2000, 2000, 7), 'long.webp');
+
+        $this->assertEquals(422, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertStringContainsString('This animation has too many frames for its size.', (string) $response->getBody());
+        $this->assertSame(0, $this->database()->table('fof_scavenger_assets')->count());
+    }
+
+    #[Test]
+    public function a_gif_of_many_tiny_frames_is_rejected(): void
+    {
+        // 1000 frames of 1 × 1 are 1000 pixels, but each frame counts as at least 200 × 200, which passes the cap.
+        $response = $this->upload(1, $this->tinyFramesGif(1000), 'dust.gif');
+
+        $this->assertEquals(422, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertStringContainsString('This animation has too many frames for its size.', (string) $response->getBody());
+        $this->assertSame(0, $this->database()->table('fof_scavenger_assets')->count());
+    }
+
+    #[Test]
+    public function a_still_image_over_the_pixel_cap_is_rejected(): void
+    {
+        // Only the header is read: 5000 × 5000 is 25 million pixels.
+        $response = $this->upload(1, $this->pngHeader(5000, 5000), 'huge.png');
+
+        $this->assertEquals(422, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertStringContainsString('This image is too large.', (string) $response->getBody());
+        $this->assertSame(0, $this->database()->table('fof_scavenger_assets')->count());
+    }
+
+    #[Test]
+    public function an_image_wider_than_the_size_columns_hold_is_rejected(): void
+    {
+        // Within the pixel cap, but wider than the column holds on PostgreSQL, where smallint is signed.
+        $response = $this->upload(1, $this->rasterImage('png', 40000, 100), 'banner.png');
+
+        $this->assertEquals(422, $response->getStatusCode(), (string) $response->getBody());
+        $this->assertStringContainsString('This image is too large.', (string) $response->getBody());
         $this->assertSame(0, $this->database()->table('fof_scavenger_assets')->count());
     }
 }
