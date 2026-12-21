@@ -227,7 +227,6 @@ class ManageAssetsTest extends TestCase
     #[DataProvider('usedAssets')]
     public function an_asset_in_use_cannot_be_deleted(int $id): void
     {
-        $this->loadTranslations();
         $this->assetsDisk()->put("scavenger-hunt/asset-$id.png", 'image');
 
         $response = $this->delete(1, $id);

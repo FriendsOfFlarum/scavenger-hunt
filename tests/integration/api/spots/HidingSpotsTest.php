@@ -38,8 +38,6 @@ class HidingSpotsTest extends TestCase
     #[Test]
     public function hunt_managers_get_the_spots_and_page_routes(): void
     {
-        $this->loadTranslations();
-
         $response = $this->send($this->request('GET', '/api/scavenger-hunt-spots', ['authenticatedAs' => 3]));
 
         $this->assertEquals(200, $response->getStatusCode(), (string) $response->getBody());

@@ -36,8 +36,6 @@ class TemplatesTest extends TestCase
     #[Test]
     public function hunt_managers_can_list_templates(): void
     {
-        $this->loadTranslations();
-
         $response = $this->send($this->request('GET', '/api/scavenger-hunt-templates', ['authenticatedAs' => 3]));
 
         $this->assertEquals(200, $response->getStatusCode(), (string) $response->getBody());
@@ -96,8 +94,6 @@ class TemplatesTest extends TestCase
     #[Test]
     public function creating_a_hunt_from_a_template_copies_its_parts(): void
     {
-        $this->loadTranslations();
-
         $response = $this->send($this->request('POST', '/api/scavenger-hunts', [
             'authenticatedAs' => 3,
             'json' => ['data' => ['type' => 'scavenger-hunts', 'attributes' => ['title' => 'Snowman 2026', 'template' => 'winter']]],
