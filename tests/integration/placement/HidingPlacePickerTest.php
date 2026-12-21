@@ -177,7 +177,6 @@ class HidingPlacePickerTest extends TestCase
     public function places_have_a_label_and_a_forum_url(): void
     {
         $this->app();
-        $this->loadTranslations();
 
         $suggestions = $this->suggest([1, 2, 3]);
         $post = $suggestions[0]['places'][0];
@@ -203,7 +202,6 @@ class HidingPlacePickerTest extends TestCase
     public function a_quiet_forum_gets_page_level_places_marked_as_fallback(): void
     {
         $this->app();
-        $this->loadTranslations();
         $this->database()->table('posts')->delete();
         $this->database()->table('discussions')->delete();
 
@@ -227,7 +225,6 @@ class HidingPlacePickerTest extends TestCase
     public function the_search_window_is_the_last_page_level_place(): void
     {
         $this->app();
-        $this->loadTranslations();
         $this->database()->table('posts')->delete();
         $this->database()->table('discussions')->delete();
 

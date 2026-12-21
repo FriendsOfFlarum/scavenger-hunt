@@ -110,7 +110,6 @@ class ScavengerHuntDataTest extends TestCase
     public function the_descriptions_are_translated(): void
     {
         $this->app();
-        $this->loadTranslations();
 
         $this->assertSame('Exports the parts the user found, the hunts they completed and the parts they were shown.', ScavengerHunt::exportDescription());
         $this->assertSame('Deletes the record of the parts the user was shown. Found parts and completed hunts are kept under the anonymized account.', ScavengerHunt::anonymizeDescription());

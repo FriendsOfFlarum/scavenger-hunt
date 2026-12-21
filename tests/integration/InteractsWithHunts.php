@@ -13,7 +13,6 @@ namespace FoF\ScavengerHunt\Tests\integration;
 
 use Carbon\Carbon;
 use Flarum\Group\Group;
-use Flarum\Locale\LocaleManager;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -24,16 +23,6 @@ use Psr\Http\Message\ResponseInterface;
  */
 trait InteractsWithHunts
 {
-    /**
-     * Extension strings come back as raw keys in flarum/testing 2.0 integration tests (FND-132,
-     * a known issue fixed in Flarum 2.1), so tests that assert real wording load ours by hand.
-     * Remove once the extension requires 2.1. Call after any extend().
-     */
-    protected function loadTranslations(): void
-    {
-        $this->app()->getContainer()->make(LocaleManager::class)->addTranslations('en', __DIR__.'/../../resources/locale/en.yml');
-    }
-
     // Every row needs a password: only MySQL's non-strict mode lets a NOT NULL column be left out.
     protected function moderatorUser(): array
     {

@@ -23,7 +23,7 @@
         }
     ],
     "require": {
-        "flarum/core": "^2.1.0-beta.5",
+        "flarum/core": "^2.1.0",
         "enshrined/svg-sanitize": "^1.1.1",
         "intervention/image": "^3.7"
     },
@@ -81,12 +81,12 @@
         }
     },
     "require-dev": {
-        "flarum/phpstan": "^2.1.0-beta.5",
-        "flarum/testing": "^2.1.0-beta.5",
-        "flarum/tags": "^2.1.0-beta.5",
+        "flarum/phpstan": "^2.1.0",
+        "flarum/testing": "^2.1.0",
+        "flarum/tags": "^2.1.0",
         "fof/gamification": "2.x-dev",
-        "flarum/audit": "^2.1.0-beta.5",
-        "flarum/gdpr": "^2.1.0-beta.5"
+        "flarum/audit": "^2.1.0",
+        "flarum/gdpr": "^2.1.0"
     },
     "suggest": {
         "flarum/tags": "Hide parts on tag tiles.",
